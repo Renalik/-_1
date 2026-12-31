@@ -1,7 +1,7 @@
 import SwiftUI
 import SwiftData
 
-/// Главная (§4). Сверху вниз: шапка, прогресс-бар 270°, «Статистика» + «Новая задача»,
+/// Главная (§4). Сверху вниз: шапка, прогресс-бар 270° (`HomeGauge`), «Статистика» + «Новая задача»,
 /// экранное время; задачи дня (2.6) и тепловая карта (2.7) встанут ниже.
 /// Вся страница скроллится, нативный таббар плавает поверх.
 struct HomeView: View {
@@ -33,6 +33,7 @@ struct HomeContent: View {
     @Query private var screenTimeDays: [ScreenTimeDay]
     @Query private var settingsRecords: [AppSettings]
     @Query private var streakRecords: [StreakStateRecord]
+    @Query(sort: \TaskCategory.order) private var categories: [TaskCategory]
 
     @State private var showsNewTask = false
     @State private var showsScreenTime = false
@@ -56,9 +57,15 @@ struct HomeContent: View {
     private var screenTime: ScreenTimeReading { screenTimeDays.first?.reading ?? ScreenTimeReading() }
     private var phoneLimit: Int { settings?.phoneLimitMinutes ?? OnboardingRules.defaultPhoneLimitMinutes }
 
-    /// Задача, идущая сейчас (для привязки фокус-сессии, §8).
+    /// Задачи дня для прогресс-бара (§4.2) — с иконкой и цветом категории.
+    private var gaugeTasks: [GaugeTaskInput] {
+        let byID = Dictionary(categories.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        return tasks.map { $0.gaugeInput(category: $0.categoryID.flatMap { byID[$0] }) }
+    }
+
+    /// Задача, идущая сейчас (для привязки фокус-сессии, §8) — та же, что в прогресс-баре.
     private var currentTaskID: UUID? {
-        tasks.first { !$0.isAllDay && $0.status != .cancelled && $0.start <= now && now < $0.end }?.id
+        GaugeState.currentTask(in: gaugeTasks, now: now)?.id
     }
 
     var body: some View {
@@ -71,7 +78,7 @@ struct HomeContent: View {
                            currentTaskID: currentTaskID,
                            onOpenStreak: onOpenStats)
 
-                HomeGaugePlaceholder()
+                HomeGauge(tasks: gaugeTasks, styleKind: settings?.gaugeStyle ?? .halo)
 
                 HomePairedBlocks(summary: summary,
                                  onOpenStats: {

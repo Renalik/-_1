@@ -38,8 +38,8 @@ enum Sizes {
     // Главная (§4)
     /// Ширина прогресс-бара 270° от ширины экрана (§4.2).
     static let gaugeWidthFraction: CGFloat = 0.72
-    /// Толщина дуги-заглушки до подэтапа 2.3 (совпадает со стилем «Ореол»).
-    static let gaugePlaceholderLineWidth: CGFloat = 22
+    /// Крупные проценты в центре прогресс-бара (§4.2, ~56 pt).
+    static let gaugePercent: CGFloat = 56
     /// Огонёк стрика в шапке главной.
     static let headerFlame = CGSize(width: 16, height: 22)
     /// Пульсирующая точка в капсуле фокуса.
@@ -56,6 +56,11 @@ enum Motion {
     static let spring = Animation.spring(response: 0.4, dampingFraction: 0.8)
     /// Для переключателей метрик (§6.3).
     static let metricSpring = Animation.spring(response: 0.45, dampingFraction: 0.8)
+
+    /// Дуга прогресс-бара при смене задачи / режима (§4.2).
+    static let gaugeChange = Animation.spring(response: 0.7, dampingFraction: 0.82)
+    /// Дуга прогресс-бара при обновлении по времени (маленький шаг, без «пружинки»).
+    static let gaugeTick = Animation.easeOut(duration: 0.6)
 
     /// Полупериод пульса точки «фокус идёт».
     static let focusPulseDuration: Double = 0.8
@@ -80,6 +85,42 @@ enum Opacity {
     static let track: Double = 0.08
     /// Минимальная яркость пульсирующей точки фокуса.
     static let pulseDim: Double = 0.35
+}
+
+/// Прогресс-бар 270° (§10.1). Значения — из ТЗ, во вью только через эти токены.
+enum GaugeTokens {
+    // «Ореол» (стиль 1)
+    /// Толщина дуги.
+    static let haloLineWidth: CGFloat = 22
+    /// Свечение под заполнением: blur и прозрачность на тёмной / светлой теме.
+    static let haloGlowBlur: CGFloat = 18
+    static let haloGlowOpacityDark: Double = 0.6
+    static let haloGlowOpacityLight: Double = 0.35
+    /// Отражение под всей дугой.
+    static let haloReflectionBlur: CGFloat = 40
+    static let haloReflectionOpacity: Double = 0.15
+    /// Отражение — сжатая по высоте перевёрнутая копия дуги.
+    static let haloReflectionScaleY: CGFloat = 0.35
+    /// Голова дуги: белая точка, мягкий пульс 1 → 1.25 за 1.6 с (туда и обратно).
+    static let headDot: CGFloat = 10
+    static let headPulseScale: CGFloat = 1.25
+    static let headPulsePeriod: Double = 1.6
+    static let headGlowRadius: CGFloat = 6
+    static let headGlowOpacity: Double = 0.8
+    static let headColor: HexColor = .white
+
+    // «Свободный день»: пустая дуга с мягким свечением
+    static let freeGlowOpacityRange: ClosedRange<Double> = 0.14...0.3
+    static let freeGlowBreathPeriod: Double = 4
+
+    // Вспышка «100 % дня»
+    static let burstParticleCount = 46
+    static let burstDuration: Double = 1.4
+    /// Разлёт частиц, pt.
+    static let burstDistance: ClosedRange<CGFloat> = 40...130
+    static let burstParticleSize: ClosedRange<CGFloat> = 3...7
+    /// Белая вспышка в точке головы.
+    static let burstFlashSize: CGFloat = 64
 }
 
 /// Цвета огонька стрика (§9). Уровни целиком — подэтап 4.6; пока базовый оранжевый

@@ -18,6 +18,9 @@
 - **2.2** — верх главной §4.1–4.4: шапка (дата, приветствие по времени суток, кнопка фокуса → капсула `0:42:13` с точкой, огонёк с числом),
   место под Gauge (заглушка до 2.3), «Статистика» + «Новая задача», экранное время с барабаном 0–23:59. DEBUG-экран: данные за 90 дней,
   очистка, сдвиг «сейчас». Заглушка сервиса фокуса за протоколом. +23 теста. **Сборка в Xcode снова не запускалась** (Linux, Swift 6.1: чистые типы и тесты — 51 зелёный).
+- **2.3** — прогресс-бар 270° §4.2: чистое состояние (текущая / следующая / итог дня / свободный день), геометрия, протокол `OrbitGaugeStyle` + реестр,
+  стиль «Ореол» по §10.1, подписи и VoiceOver, spring/numericText, вспышка «100 %» + хаптика + звук через заглушку `SoundPlaying`. +17 тестов.
+  **Сборка в Xcode не запускалась** (Linux, Swift 6.1.2: чистые типы и 65 тестов логики зелёные; SwiftUI-код не компилировался).
 
 ---
 
@@ -69,12 +72,18 @@
 - `Components/ConfettiView.swift` — `ConfettiView` + `ConfettiParticle`: конфетти на `Canvas` в цветах темы.
 - `Theme/MeshPalette.swift` — `MeshPalette.colors(for:)` (9 цветов из темы) и `points(time:amplitude:)` (анимация точек сетки).
 - `Components/MicroProgressBar.swift` — `MicroProgressBar`: тонкая полоска (трек 8 % + градиент пары цветов темы).
+- `Gauge/GaugeGeometry.swift` — `GaugeGeometry`: дуга 135°→405°, радиус, точка для доли, места подписей выреза и текста в центре.
+- `Gauge/GaugePalette.swift` — `GaugePalette`: заполнение `ringTasks` / `blockOverrides[.homeGauge]`, трек `textPrimary` 8 %.
+- `Gauge/OrbitGaugeStyle.swift` — протокол `OrbitGaugeStyle` (`lineWidth`, `percentFontDesign`, `makeBody`), `OrbitGaugeConfiguration`, `AnyOrbitGaugeStyle`, реестр `GaugeStyleKind.style`.
+- `Gauge/HaloGaugeStyle.swift` — `HaloGaugeStyle` (§10.1-1) и общие части для 2.4–2.5: `GaugeArcShape`, `GaugeFilledArc` (градиент вдоль дуги, анимируемый), `GaugeHead` (белая точка с пульсом, едет по дуге), `GaugeFreeDayGlow`.
+- `Gauge/GaugeView.swift` — `GaugeView`: стиль + подписи всех режимов, анимации, VoiceOver, вспышка; `GaugePreviewData` (DEBUG) — состояния для превью.
+- `Gauge/GaugeBurstView.swift` — `GaugeBurstView` + `GaugeBurstParticle`: вспышка частиц из головы дуги на `Canvas`.
 - `Components/PlaceholderScreen.swift` — `PlaceholderScreen`: временный экран вкладки (удалить, когда вкладки наполнятся).
 
 ### Экраны (`Orbit/Features/`)
 - `Home/HomeView.swift` — `HomeView` (таймлайн раз в минуту, часы `AppClock`, смена дня) и `HomeContent` (запросы дня, порядок блоков §4, листы); `HomePreviewData` (DEBUG) — база для превью.
 - `Home/HomeHeader.swift` — `HomeHeader` (§4.1), `FocusHeaderButton` (круг `scope` ↔ капсула с временем, тап — стоп), `PulsingDot`, `StreakBadge`.
-- `Home/HomeGaugePlaceholder.swift` — место под Gauge 270° (72 % ширины, трек дуги) до 2.3.
+- `Home/HomeGauge.swift` — `HomeGauge`: прогресс-бар на главной (72 % ширины), свой `TimelineView` по `refreshInterval`, стиль из `AppSettings.gaugeStyle`, «100 % дня» (вспышка, хаптика, звук); `TaskItem.gaugeInput(category:)`.
 - `Home/HomePairedBlocks.swift` — «Статистика» (мини-строка + микро-полоска → вкладка) и «Новая задача» (→ лист), равной высоты.
 - `Home/ScreenTimeCard.swift` — `ScreenTimeCard` (§4.4) и `ScreenTimeSheet` (барабан 0–23 / 0–59, «Сохранить», «Сбросить на авто»).
 - `Home/NewTaskSheet.swift` — пустой лист «Новая задача» (наполнение — 2.7).
@@ -99,6 +108,7 @@
 - `Permissions/PermissionServices.swift` — `PermissionKind`, `PermissionState`, протокол `PermissionService`, `NotificationPermissionService` (настоящий), `DeferredPermissionService` (заглушка: запоминает флаг в App Group), `PermissionServices.live()/preview(defaults:)`.
 - `Localization/L10n.swift` — `L10n.string/format/locale/bundle` и `Text(loc:)`: строки на выбранном языке.
 - `Localization/LanguageManager.swift` — `LanguageManager` (`@Observable`): Системный / Русский / English, `locale`.
+- `Sound/SoundPlayer.swift` — `AppSound` (8 звуков §11), протокол `SoundPlaying`, заглушка `SilentSoundPlayer`, `EnvironmentValues.soundPlayer`.
 - `AppClock.swift` — `AppClock` (реальное время + отладочный сдвиг), `EnvironmentValues.appClock`, `DebugDefaultsKey.nowOffset` (DEBUG).
 - `Orbit/Resources/Localizable.xcstrings` — String Catalog ru + en, семантические ключи (140 ключей).
 
@@ -108,6 +118,7 @@
 - `Orbit/Data/Services/HomeDateText.swift` — `HomeDateText.string`: «Вт, 29 декабря» / «Tue, December 29» через `Date.FormatStyle`.
 - `Orbit/Data/Services/DaySummary.swift` — `DaySummary`: выполнено N из M, процент дня, доля для полоски.
 - `Orbit/Data/Services/ScreenTimeReading.swift` — `ScreenTimeReading`: ручное важнее авто, источник для показа и для `ScreenTimeDay.source`, лимит; `ScreenTimeDay.reading` / `apply(_:)`.
+- `Orbit/Data/Services/GaugeState.swift` — `GaugeTaskInput`, `GaugeMode` (текущая / следующая / итог дня / свободный день), `GaugeState.make` (прогресс, % дня, прогресс суток, сегменты, `identity`, `refreshInterval`), `GaugeClockText` (`0:42`), `GaugeCelebration`.
 - `Orbit/Data/Services/FocusClock.swift` — `FocusSessionSnapshot` (идущая сессия) и `FocusClock` (время без пауз, формат `H:MM:SS`).
 
 ### Отладка (`Orbit/Data/Debug/`, только DEBUG)
@@ -123,6 +134,7 @@
 ### Тесты (`OrbitTests/`)
 - `TestSupport.swift` — `testCalendar` (Europe/Moscow) и `day(y,m,d,h,min)`.
 - `DayProgressCalculatorTests`, `TemplateTaskGeneratorTests`, `MissedTaskMarkerTests`, `StreakEngineTests`, `ThemeTests`, `DataLayerTests` (SwiftData в памяти).
+- `GaugeTests` (режимы, границы, пересечения, округления, сегменты, интервал обновления, «100 %», геометрия, подписи выреза, палитра).
 - `HomeLogicTests` (части суток, приветствие, дата, итог дня, экранное время, барабан 23:59, секундомер фокуса), `DebugDataTests` (генератор, сдвиг «сейчас», запись/очистка в SwiftData).
 - `OnboardingFlowTests` (экраны, имя, порог, барабан, mesh), `AIProviderCatalogTests` (каталог, поиск, форма ключа, заглушка проверки, хранилище), `OnboardingModelTests` (переходы, проверка ключа, запись в SwiftData, разрешения).
 
@@ -166,6 +178,16 @@
 - **(2.2) Отладочные данные** детерминированы (seed 2026). Генерация сначала очищает задачи, шаблон, переопределения, экранное время, фокус-сессии и стрик; категории берёт существующие (нет — создаёт стартовые). Сегодня — все разовые задачи (одна отменена), чтобы были текущая и следующая; дни без задач — `skip`-переопределения шаблона. Названия — ключи `debug.task.*`, переводятся при записи.
 - **(2.2) Отладочный экран** — в Настройках → «Отладка» (только DEBUG).
 - **(2.1) Разрешения-заглушки** («Экранное время», «Быстрые команды») ставят флаг в App Group (`SharedDefaultsKey.screenTimeRequested` / `focusShortcutsRequested`) и показывают «Включим позже»; настоящие реализации должны прочитать флаг и спросить сами. В App Group зеркалируются также `phoneLimitMinutes` и `focusGoalMinutes`.
+- **(2.3) Протокол стиля называется `OrbitGaugeStyle`**, а не `GaugeStyle`: иначе он затеняет `SwiftUI.GaugeStyle` во всём модуле. Стиль рисует только дугу; подписи, анимация значения, вспышка «100 %» и VoiceOver — общие в `GaugeView`. Новый стиль = тип + строка в `GaugeStyleKind.style`; главная не меняется. Пока «Стекло», «Деления», «Неон», «Сегменты» показываются «Ореолом».
+- **(2.3) Четвёртый режим «итог дня»:** задачи есть, но нет ни текущей, ни следующей (вечер или только задачи без времени) — дуга и центр как у «следующей» (% дня, «выполнено / осталось»), под процентами «Больше задач сегодня нет».
+- **(2.3) Текущая задача** — только `pending` со временем, `start ≤ now < end` (отмеченную досрочно не показываем); из пересекающихся — начавшаяся позже, при равенстве — раньше заканчивающаяся. Та же задача привязывается к фокусу (`HomeContent.currentTaskID`). Следующая — ближайшая `pending` со временем после `now`.
+- **(2.3) Числа:** % задачи округляется вниз (100 % только в конце), % дня — как в §3. «Прошло» — вниз по минутам, «осталось» — вверх (в сумме длительность). «Через N мин» — вверх, минимум 1, длиннее часа — «1 ч 5 мин». «Осталось» в режимах дня — число `pending`; частичные и пропущенные не входят ни в «выполнено», ни в «осталось». «Свободный день» — нет задач, кроме отменённых.
+- **(2.3) Обновление по времени:** у `HomeGauge` свой `TimelineView`: у задачи раз в длительность/200 (1…30 с, чтобы процент шёл по одному), в режимах дня — раз в 30 с. Шаг по времени — `easeOut 0.6 с` (не непрерывная линейная анимация: размытые слои не перерисовываются постоянно), смена задачи/режима — пружина (`Motion.gaugeChange`). При «Уменьшении движения» шаг без анимации, смена — короткий fade, цифры — `.opacity` вместо `numericText`, нет пульса головы, «дыхания» свечения и частиц.
+- **(2.3) Градиент «Ореола» растянут на заполненную часть** (в начале `ringTasks[0]`, у головы `ringTasks[1]`) — виден целиком при любом прогрессе. Дуга рисуется с плоскими концами + круглые концы отдельными кругами своего цвета и от 0° с поворотом на 135° (у `AngularGradient` нет перехода через 360° и неопределённого цвета у начала).
+- **(2.3) Отражение под дугой** — перевёрнутая и сжатая по высоте (×0.35) копия заполнения, blur 40, 15 %; выходит за квадрат вниз, под блоки «Статистика» / «Новая задача».
+- **(2.3) Пульс головы** — 1 → 1.25 → 1 за 1.6 с (весь цикл), косинус через `TimelineView` только у точки. «Свободный день» — пустой трек + «дышащее» свечение цвета заполнения (14–30 %, 4 с).
+- **(2.3) «100 % дня» празднуется при переходе процента дня к 100** во время показа (не при каждом открытии уже закрытого дня): вспышка + `sensoryFeedback(.success)` + `AppSound.complete`. В энергосбережении постоянные анимации (пульс, свечение) стоят; вспышка короткая и остаётся.
+- **(2.3) Звуки — протокол `SoundPlaying`** в окружении (`\.soundPlayer`), `OrbitApp` создаёт `SilentSoundPlayer`. Тумблер и громкость из настроек будет учитывать настоящий менеджер (6.6).
 
 ---
 
@@ -173,7 +195,8 @@
 
 | Что | Где сейчас | Заменить в |
 |---|---|---|
-| **Сборка под iOS ни разу не запускалась** (этапы 1, 2.1 и 2.2 делались без Xcode). `DataLayerTests`, `OnboardingModelTests`, `DebugDataStoreTests` и все вью не компилировались под iOS. Чистые типы проверены swiftc 6.1 на Linux (51 тест зелёный) | весь проект | **перед 2.3**: `xcodegen generate` → `⌘B` → `⌘U`, починить ошибки |
+| **Сборка под iOS ни разу не запускалась** (этапы 1, 2.1, 2.2 и 2.3 делались без Xcode). `DataLayerTests`, `OnboardingModelTests`, `DebugDataStoreTests` и все вью не компилировались под iOS. Чистые типы проверены Swift 6.1.2 на Linux (65 тестов логики зелёные) | весь проект | **перед 2.4**: `xcodegen generate` → `⌘B` → `⌘U`, починить ошибки |
+| Рискованные места 2.3: `View & Animatable` (`GaugeFilledArc`, `GaugeHead`), порядок двух `.animation(_:value:)` (пружина при смене задачи важнее шага), `@MainActor`-протокол стиля и `AnyOrbitGaugeStyle`, `Canvas` с методом вью внутри (Swift 6), `contentTransition(.numericText(value:))`, `.position` в `ZStack` внутри `GeometryReader` | `Gauge/*`, `HomeGauge` | при первой сборке; глазами проверить на телефоне шов градиента у начала дуги и отражение |
 | Рискованные места 2.2: `@Entry` с `(any FocusSessionService)?`, `@Observable` + `@MainActor` класс за протоколом, `TimelineView` внутри `Button`, `.containerRelativeFrame` в `ScrollView`, `#Predicate` с `isAllDay == false` в `DebugDataStore` | `FocusSessionService`, `HomeHeader`, `HomeGaugePlaceholder`, `DebugDataStore` | при первой сборке |
 | Рискованные места 2.1: `UNUserNotificationCenter.notificationSettings()` под Swift 6 (Sendable), `sensoryFeedback(trigger:)` с замыканием, `.push(from:)`-переход, `MeshGradient(smoothsColors:)` | `PermissionServices`, `OnboardingAIPage`, `OnboardingView`, `AnimatedMeshBackground` | при первой сборке |
 | Проверка API-ключа — заглушка без сети (`StubAIKeyValidator`: только форма ключа / адреса) | `AIKeyValidator.swift`, `OnboardingModel` | 5.2 (настоящая проверка через адаптер; заменить в `OnboardingModel.init` и в Настройках → ИИ) |
@@ -182,7 +205,7 @@
 | Огонёк простой (один оранжевый уровень, без трещины и уровней §9) | `StreakFlameView`, `FlameTokens` | 4.6 (меняется только реализация вью) |
 | «Повторить онбординг» в настройках нет (сбросить `onboardingCompleted`) | `SettingsView` | 6.1 («О приложении») |
 | Рискованные места новых API: `Glass` / `.glassEffect`, `.buttonStyle(.glass)`, `Tab(value:)`, `symbolVariants`, шаблон ScreenTimeReport под Swift 6, `#Predicate` в `DayMaintenance` | `ThemedSurface`, `GlassButton`, `TabIcon`, `OrbitScreenTimeReport`, `DayMaintenance` | при первой сборке (перед 2.2), позже 8.4 |
-| Gauge на главной — заглушка-трек | `HomeGaugePlaceholder` | 2.3 (заменить на Gauge со стилями) |
+| Стили «Стекло», «Деления», «Неон», «Сегменты» показываются «Ореолом» | `GaugeStyleKind.style` | 2.4 (стекло, деления), 2.5 (неон, сегменты) |
 | Лист «Новая задача» пустой | `NewTaskSheet` | 2.7 |
 | Задачи дня и тепловая карта на главной не сделаны | `HomeContent` (место после `ScreenTimeCard`) | 2.6 / 2.7 |
 | Сервис фокуса — заглушка в памяти (`InMemoryFocusService`): нет записи `FocusSession`, паузы, Live Activity, Быстрых команд; после перезапуска сессия теряется | `Features/Focus/FocusSessionService.swift`, `OrbitApp` | 7.1 (новая реализация `FocusSessionService`, интерфейс и места вызова не меняются) |
@@ -195,8 +218,8 @@
 | Формат `attachmentsJSON` / `toolCallsJSON` / `actionCardsJSON` в `ChatMessage` не определён | `Models.swift` | 5.4–5.8 |
 | Настройки — только язык, режим и темы | `SettingsView` | 6.1 (структура), 6.2 (темы и редактор) |
 | `AppSettings` зеркалируется в App Group только частично (режим, темы, язык) | `RootView.syncSettings`, `SharedDefaultsKey` | 6.1 |
-| `GaugeStyleKind` / `ChartStyleKind` / `SeasonalEffectKind` — только перечисления | `SettingsEnums.swift` | 2.3–2.5 / 4.3 / 6.4–6.5 |
-| Звуков нет, папка `Resources/Sounds/` пустая | — | заглушка менеджера в 2.3, настоящий в 6.6 |
+| `ChartStyleKind` / `SeasonalEffectKind` — только перечисления; выбора стиля прогресс-бара в настройках нет (берётся `AppSettings.gaugeStyle`, по умолчанию «Ореол») | `SettingsEnums.swift`, `SettingsView` | 4.3 / 6.4–6.5; превью 5 стилей в настройках — 6.3 |
+| Звуки — заглушка `SilentSoundPlayer` (только лог), папка `Resources/Sounds/` пустая; тумблер/громкость настроек не учитываются | `System/Sound/SoundPlayer.swift`, `OrbitApp` | 6.6 (`AVAudioPlayer`, `.ambient`, фолбэк на системные звуки) |
 | Виджет-заглушка | `OrbitWidgetsBundle.swift` | 7.3–7.5 |
 | ScreenTimeReport — только сумма, без темы | `OrbitScreenTimeReport.swift` | 7.6 |
 | ScreenTimeMonitor пустой | `OrbitDeviceActivityMonitor.swift` | 7.7 |

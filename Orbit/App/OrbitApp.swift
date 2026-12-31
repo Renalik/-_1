@@ -7,6 +7,8 @@ struct OrbitApp: App {
     @State private var languageManager = LanguageManager()
     /// Режим фокуса: заглушка до 7.1 (там меняется только реализация).
     @State private var focusService = InMemoryFocusService()
+    /// Звуки: заглушка до 6.6 (там меняется только реализация).
+    @State private var soundPlayer = SilentSoundPlayer()
 
     private let container: ModelContainer
 
@@ -23,6 +25,7 @@ struct OrbitApp: App {
                 .environment(themeManager)
                 .environment(languageManager)
                 .environment(\.focusService, focusService)
+                .environment(\.soundPlayer, soundPlayer)
         }
         .modelContainer(container)
     }
