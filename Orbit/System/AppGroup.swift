@@ -46,4 +46,10 @@ enum SharedDefaultsKey {
     static let language = "orbit.language"
     static let userName = "orbit.userName"
     static let streakThreshold = "orbit.streakThreshold"
+    static let phoneLimitMinutes = "orbit.phoneLimitMinutes"
+    static let focusGoalMinutes = "orbit.focusGoalMinutes"
+    // Отложенные разрешения (заглушки до 7.1 / 7.6): пользователь попросил включить в онбординге.
+    static let notificationsRequested = "orbit.permission.notificationsRequested"
+    static let screenTimeRequested = "orbit.permission.screenTimeRequested"
+    static let focusShortcutsRequested = "orbit.permission.focusShortcutsRequested"
 }

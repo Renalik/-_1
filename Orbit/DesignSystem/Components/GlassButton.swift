@@ -8,18 +8,25 @@ struct GlassButton: View {
     let title: Text
     var systemImage: String?
     var kind: Kind = .regular
+    /// Растянуть на всю ширину (главная кнопка внизу экрана).
+    var fillsWidth = false
+    var size: ControlSize = .large
     let action: () -> Void
 
-    init(_ title: Text, systemImage: String? = nil, kind: Kind = .regular, action: @escaping () -> Void) {
+    init(_ title: Text, systemImage: String? = nil, kind: Kind = .regular,
+         fillsWidth: Bool = false, size: ControlSize = .large, action: @escaping () -> Void) {
         self.title = title
         self.systemImage = systemImage
         self.kind = kind
+        self.fillsWidth = fillsWidth
+        self.size = size
         self.action = action
     }
 
     /// Заголовок по ключу String Catalog.
-    init(loc key: String, systemImage: String? = nil, kind: Kind = .regular, action: @escaping () -> Void) {
-        self.init(Text(loc: key), systemImage: systemImage, kind: kind, action: action)
+    init(loc key: String, systemImage: String? = nil, kind: Kind = .regular,
+         fillsWidth: Bool = false, size: ControlSize = .large, action: @escaping () -> Void) {
+        self.init(Text(loc: key), systemImage: systemImage, kind: kind, fillsWidth: fillsWidth, size: size, action: action)
     }
 
     @Environment(\.theme) private var theme
@@ -27,18 +34,21 @@ struct GlassButton: View {
     var body: some View {
         styled(Button(action: action) { label })
             .buttonBorderShape(.capsule)
-            .controlSize(.large)
+            .controlSize(size)
             .tint(kind == .prominent ? theme.accent.color : nil)
     }
 
     @ViewBuilder
     private var label: some View {
-        if let systemImage {
-            Label { title } icon: { Image(systemName: systemImage) }
-                .fontWeight(.semibold)
-        } else {
-            title.fontWeight(.semibold)
+        Group {
+            if let systemImage {
+                Label { title } icon: { Image(systemName: systemImage) }
+                    .fontWeight(.semibold)
+            } else {
+                title.fontWeight(.semibold)
+            }
         }
+        .frame(maxWidth: fillsWidth ? .infinity : nil)
     }
 
     @ViewBuilder

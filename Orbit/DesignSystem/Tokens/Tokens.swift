@@ -23,6 +23,17 @@ enum Sizes {
     static let segmentHeight: CGFloat = 40
     /// Превью темы в галерее.
     static let themePreview = CGSize(width: 104, height: 140)
+    /// Высота барабана (часы / минуты).
+    static let wheelPickerHeight: CGFloat = 150
+    /// Огонёк на экране порога стрика (онбординг).
+    static let onboardingFlame = CGSize(width: 96, height: 128)
+    /// Точки-индикатор страниц.
+    static let pageDot: CGFloat = 8
+    static let pageDotActiveWidth: CGFloat = 24
+    /// Значок-монограмма провайдера в списке.
+    static let providerBadge: CGFloat = 36
+    /// Крупная цифра (порог стрика).
+    static let heroNumber: CGFloat = 56
 }
 
 /// Анимации (§2.1).
@@ -44,4 +55,16 @@ enum Opacity {
     static let hairline: Double = 0.08
     static let pressedScale: CGFloat = 0.97
     static let blockOverrideTint: Double = 0.35
+    /// Подложка полей ввода внутри карточек.
+    static let fieldFill: Double = 0.06
+    /// Неактивные точки индикатора страниц.
+    static let inactiveDot: Double = 0.25
+}
+
+/// Цвета огонька стрика (§9). Уровни целиком — подэтап 4.6; пока базовый оранжевый
+/// (1–9 дней): снизу светлее, сверху темнее.
+enum FlameTokens {
+    static let base: [HexColor] = ["#FFD60A", "#FF9F0A", "#FF6A00"]
+    static let core: [HexColor] = ["#FFF6D5", "#FFD60A"]
+    static let glowOpacity: Double = 0.45
 }
