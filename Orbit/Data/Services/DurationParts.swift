@@ -11,14 +11,23 @@ struct DurationParts: Equatable, Sendable {
     }
 
     /// Разложение с привязкой минут к шагу барабана и ограничением по часам.
-    init(totalMinutes: Int, minuteStep: Int = 1, maxHours: Int = .max) {
+    /// - Parameter minutesInLastHour: `false` — последний час барабана без минут (цели: 16 ч 00 мин);
+    ///   `true` — последний час с минутами (экранное время: до 23 ч 59 мин).
+    init(totalMinutes: Int, minuteStep: Int = 1, maxHours: Int = .max, minutesInLastHour: Bool = false) {
         let step = max(minuteStep, 1)
         var total = max(totalMinutes, 0)
         total = Int((Double(total) / Double(step)).rounded()) * step
         var h = total / 60
         var m = total % 60
-        // Последний час барабана — без минут (16 ч 00 мин), чтобы не выйти за предел.
-        if h >= maxHours, maxHours != .max { h = maxHours; m = 0 }
+        if maxHours != .max {
+            if minutesInLastHour {
+                // Не выходим за maxHours:59 (с учётом шага минут).
+                if h > maxHours { h = maxHours; m = (59 / step) * step }
+            } else if h >= maxHours {
+                // Последний час барабана — без минут (16 ч 00 мин), чтобы не выйти за предел.
+                h = maxHours; m = 0
+            }
+        }
         self.init(hours: h, minutes: m)
     }
 

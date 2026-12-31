@@ -88,7 +88,8 @@ struct GlassIconButton: View {
     }
 }
 
-private struct IconButtonStyleModifier: ViewModifier {
+/// Стиль кнопки по поверхности темы: стекло или bordered (круглые и капсульные кнопки).
+struct IconButtonStyleModifier: ViewModifier {
     let surface: SurfaceStyle
     func body(content: Content) -> some View {
         switch surface {

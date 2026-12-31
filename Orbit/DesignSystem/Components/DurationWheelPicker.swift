@@ -6,6 +6,8 @@ struct DurationWheelPicker: View {
     @Binding var totalMinutes: Int
     var maxHours: Int = 23
     var minuteStep: Int = 5
+    /// `true` — в последнем часе можно выбрать минуты (экранное время до 23:59), иначе он без минут.
+    var minutesInLastHour: Bool = false
 
     @Environment(\.theme) private var theme
 
@@ -39,7 +41,8 @@ struct DurationWheelPicker: View {
     }
 
     private var parts: DurationParts {
-        DurationParts(totalMinutes: totalMinutes, minuteStep: minuteStep, maxHours: maxHours)
+        DurationParts(totalMinutes: totalMinutes, minuteStep: minuteStep, maxHours: maxHours,
+                      minutesInLastHour: minutesInLastHour)
     }
 
     private var hoursBinding: Binding<Int> {
@@ -47,7 +50,8 @@ struct DurationWheelPicker: View {
             get: { parts.hours },
             set: { hours in
                 totalMinutes = DurationParts(totalMinutes: hours * 60 + parts.minutes,
-                                             minuteStep: minuteStep, maxHours: maxHours).totalMinutes
+                                             minuteStep: minuteStep, maxHours: maxHours,
+                                             minutesInLastHour: minutesInLastHour).totalMinutes
             }
         )
     }
@@ -57,7 +61,8 @@ struct DurationWheelPicker: View {
             get: { parts.minutes },
             set: { minutes in
                 totalMinutes = DurationParts(totalMinutes: parts.hours * 60 + minutes,
-                                             minuteStep: minuteStep, maxHours: maxHours).totalMinutes
+                                             minuteStep: minuteStep, maxHours: maxHours,
+                                             minutesInLastHour: minutesInLastHour).totalMinutes
             }
         )
     }

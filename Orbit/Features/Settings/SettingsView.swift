@@ -34,6 +34,26 @@ struct SettingsView: View {
                         gallery(themeManager.darkThemes)
                     }
 
+                    #if DEBUG
+                    section("debug.title") {
+                        NavigationLink {
+                            DebugView()
+                        } label: {
+                            GlassCard {
+                                HStack {
+                                    Label { Text(loc: "debug.open") } icon: { Image(systemName: "ladybug") }
+                                        .font(.body.weight(.semibold))
+                                    Spacer()
+                                    Image(systemName: "chevron.right")
+                                        .font(.footnote.weight(.semibold))
+                                        .foregroundStyle(theme.textSecondary.color)
+                                }
+                            }
+                        }
+                        .buttonStyle(CardPressStyle())
+                    }
+                    #endif
+
                     Text(loc: "settings.moreLater")
                         .font(.footnote)
                         .foregroundStyle(theme.textSecondary.color)

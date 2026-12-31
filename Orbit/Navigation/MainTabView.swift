@@ -11,7 +11,7 @@ struct MainTabView: View {
     var body: some View {
         TabView(selection: $selection) {
             Tab(value: AppTab.home) {
-                HomePlaceholderView()
+                HomeView(onOpenStats: { selection = .stats })
             } label: {
                 tabLabel(.home)
             }
@@ -60,6 +60,8 @@ struct MainTabView: View {
         .environment(\.theme, BuiltInThemes.claudeLight)
         .environment(ThemeManager())
         .environment(LanguageManager())
+        .environment(\.focusService, InMemoryFocusService())
+        .modelContainer(OrbitModelContainer.memory())
         .preferredColorScheme(.light)
 }
 
@@ -69,5 +71,7 @@ struct MainTabView: View {
         .environment(\.theme, BuiltInThemes.midnight)
         .environment(ThemeManager())
         .environment(LanguageManager())
+        .environment(\.focusService, InMemoryFocusService())
+        .modelContainer(OrbitModelContainer.memory())
         .preferredColorScheme(.dark)
 }

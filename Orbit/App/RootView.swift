@@ -20,6 +20,20 @@ struct RootView: View {
     @State private var onboardingPreviewThemeID: String?
     @State private var showsConfetti = false
 
+    #if DEBUG
+    /// Сдвиг «сейчас» с отладочного экрана (§4.2: увидеть все режимы главной).
+    @AppStorage(DebugDefaultsKey.nowOffset) private var debugNowOffset: Double = 0
+    #endif
+
+    /// Часы приложения: в релизе всегда реальное время.
+    private var appClock: AppClock {
+        #if DEBUG
+        return AppClock(offset: debugNowOffset)
+        #else
+        return .live
+        #endif
+    }
+
     /// Сколько держать конфетти на экране.
     private static let confettiDuration: Duration = .seconds(3.5)
 
@@ -55,6 +69,7 @@ struct RootView: View {
             }
         }
         .environment(\.theme, theme)
+        .environment(\.appClock, appClock)
         .environment(\.locale, languageManager.locale)
         .fontDesign(theme.fontDesign)
         .tint(theme.accent.color)

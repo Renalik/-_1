@@ -5,6 +5,8 @@ import SwiftData
 struct OrbitApp: App {
     @State private var themeManager = ThemeManager()
     @State private var languageManager = LanguageManager()
+    /// Режим фокуса: заглушка до 7.1 (там меняется только реализация).
+    @State private var focusService = InMemoryFocusService()
 
     private let container: ModelContainer
 
@@ -20,6 +22,7 @@ struct OrbitApp: App {
             RootView()
                 .environment(themeManager)
                 .environment(languageManager)
+                .environment(\.focusService, focusService)
         }
         .modelContainer(container)
     }

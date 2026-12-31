@@ -199,6 +199,18 @@ final class ScreenTimeDay {
 
     /// Ручное значение важнее автоматического (§4.4).
     var effectiveMinutes: Int? { manualMinutes ?? autoMinutes }
+
+    /// Чистое представление для расчётов (`ScreenTimeReading`).
+    var reading: ScreenTimeReading {
+        ScreenTimeReading(autoMinutes: autoMinutes, manualMinutes: manualMinutes)
+    }
+
+    /// Записать значения и источник из `ScreenTimeReading` (ручное / сброс на авто).
+    func apply(_ reading: ScreenTimeReading) {
+        autoMinutes = reading.autoMinutes
+        manualMinutes = reading.manualMinutes
+        source = reading.storedSource
+    }
 }
 
 // MARK: - Streak
