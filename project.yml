@@ -152,6 +152,7 @@ targets:
           - $(ORBIT_APP_GROUP)
     settings:
       base:
+        SWIFT_APPROACHABLE_CONCURRENCY: NO  # не выводить изолированные соответствия (DeviceActivityReportScene)
         PRODUCT_BUNDLE_IDENTIFIER: $(ORBIT_APP_BUNDLE_ID).screentime-report
         SKIP_INSTALL: YES
 
