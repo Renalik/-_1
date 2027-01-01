@@ -27,6 +27,25 @@ jobs:
           xcodebuild -version
           xcrun --sdk iphoneos --show-sdk-version
 
+      - name: Проверить старые и повторяющиеся файлы
+        run: |
+          bad=0
+          # Файлы, которые прошлые этапы перенесли или удалили
+          for f in Orbit/Features/Home/NewTaskSheet.swift Orbit/Features/Home/NewTask/NewCategorySheet.swift; do
+            if [ -f "$f" ]; then
+              echo "::error file=$f::Старый файл из прошлого этапа, удали его"
+              echo "- Удали старый файл: \`$f\`" >> "$GITHUB_STEP_SUMMARY"
+              bad=1
+            fi
+          done
+          # Два .swift с одним именем в одной цели ломают сборку (Multiple commands produce)
+          for d in $(find Orbit -name '*.swift' -exec basename {} \; | sort | uniq -d); do
+            echo "::error::Два файла с именем $d: $(find Orbit -name "$d" | tr '\n' ' ')"
+            echo "- Одинаковое имя \`$d\`: $(find Orbit -name "$d" | tr '\n' ' ')" >> "$GITHUB_STEP_SUMMARY"
+            bad=1
+          done
+          exit $bad
+
       - name: Установить XcodeGen и создать проект
         run: |
           brew install xcodegen
