@@ -16,7 +16,9 @@ extension DeviceActivityReport.Context {
     static let totalActivity = Self("Total Activity")
 }
 
-struct TotalActivityReport: DeviceActivityReportScene {
+// nonisolated: иначе Swift 6.2 делает соответствие протоколу @MainActor,
+// а `body` расширения требует его вне главного актора.
+nonisolated struct TotalActivityReport: DeviceActivityReportScene {
     let context: DeviceActivityReport.Context = .totalActivity
     let content: (String) -> TotalActivityView
 
