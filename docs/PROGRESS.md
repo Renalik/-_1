@@ -21,6 +21,10 @@
 - **2.3** — прогресс-бар 270° §4.2: чистое состояние (текущая / следующая / итог дня / свободный день), геометрия, протокол `OrbitGaugeStyle` + реестр,
   стиль «Ореол» по §10.1, подписи и VoiceOver, spring/numericText, вспышка «100 %» + хаптика + звук через заглушку `SoundPlaying`. +17 тестов.
   **Сборка в Xcode не запускалась** (Linux, Swift 6.1.2: чистые типы и 65 тестов логики зелёные; SwiftUI-код не компилировался).
+- **2.4** — стили «Стекло» (трубка 28 pt из Liquid Glass + блик, жидкость `ringTasks` с бегущей волной 2 pt, долив пружиной с пузырьком)
+  и «Деления» (54 деления на `Canvas`, маркеры 25 %, текущее 22 pt, свечение, зажигание по одному через 15 мс, SF Mono ×1.3).
+  DEBUG-переключатель стиля + проверочная дуга (±10 %, «0 → 72 %»). +14 тестов.
+  **Сборка в Xcode не запускалась** (Linux, Swift 6.1.2: чистые типы и 79 тестов логики зелёные; SwiftUI-код не компилировался).
 
 ---
 
@@ -74,10 +78,14 @@
 - `Components/MicroProgressBar.swift` — `MicroProgressBar`: тонкая полоска (трек 8 % + градиент пары цветов темы).
 - `Gauge/GaugeGeometry.swift` — `GaugeGeometry`: дуга 135°→405°, радиус, точка для доли, места подписей выреза и текста в центре.
 - `Gauge/GaugePalette.swift` — `GaugePalette`: заполнение `ringTasks` / `blockOverrides[.homeGauge]`, трек `textPrimary` 8 %.
-- `Gauge/OrbitGaugeStyle.swift` — протокол `OrbitGaugeStyle` (`lineWidth`, `percentFontDesign`, `makeBody`), `OrbitGaugeConfiguration`, `AnyOrbitGaugeStyle`, реестр `GaugeStyleKind.style`.
+- `Gauge/OrbitGaugeStyle.swift` — протокол `OrbitGaugeStyle` (`lineWidth`, `percentFontDesign`, `percentScale`, `makeBody`), `OrbitGaugeConfiguration`, `AnyOrbitGaugeStyle`, реестр `GaugeStyleKind.style`, `GaugeStyleKind.titleKey` (`gaugeStyle.*`).
 - `Gauge/HaloGaugeStyle.swift` — `HaloGaugeStyle` (§10.1-1) и общие части для 2.4–2.5: `GaugeArcShape`, `GaugeFilledArc` (градиент вдоль дуги, анимируемый), `GaugeHead` (белая точка с пульсом, едет по дуге), `GaugeFreeDayGlow`.
 - `Gauge/GaugeView.swift` — `GaugeView`: стиль + подписи всех режимов, анимации, VoiceOver, вспышка; `GaugePreviewData` (DEBUG) — состояния для превью.
 - `Gauge/GaugeBurstView.swift` — `GaugeBurstView` + `GaugeBurstParticle`: вспышка частиц из головы дуги на `Canvas`.
+- `Gauge/GlassGaugeStyle.swift` — `GlassGaugeStyle` (§10.1-2): `GaugeTubeShape` (контур трубки для `glassEffect`), `GaugeGlassLiquid` (жидкость, анимируемая), `GaugeLiquidShape` (налитая часть с волной на голове); внутри — трубка, блик, пузырёк.
+- `Gauge/TicksGaugeStyle.swift` — `TicksGaugeStyle` (§10.1-3): деления одним `Canvas` (`TicksFrame`), цвета на тему (`TicksPalette`), зажигание по таймлайну.
+- `Gauge/GaugeTicks.swift` — чистые `GaugeTickLayout` (54 деления, углы, маркеры 25 %, сколько горит, текущее) и `GaugeTickIgnition` (по одному через 15 мс, яркость, смена цели на ходу).
+- `Gauge/GaugeLiquid.swift` — чистые `GaugeLiquidWave` (сдвиг и фаза волны), `GaugeBubblePolicy` (когда пускать пузырёк), `GaugeBubbleMotion` (полёт пузырька).
 - `Components/PlaceholderScreen.swift` — `PlaceholderScreen`: временный экран вкладки (удалить, когда вкладки наполнятся).
 
 ### Экраны (`Orbit/Features/`)
@@ -88,7 +96,7 @@
 - `Home/ScreenTimeCard.swift` — `ScreenTimeCard` (§4.4) и `ScreenTimeSheet` (барабан 0–23 / 0–59, «Сохранить», «Сбросить на авто»).
 - `Home/NewTaskSheet.swift` — пустой лист «Новая задача» (наполнение — 2.7).
 - `Focus/FocusSessionService.swift` — протокол `FocusSessionService` (`active`, `start`, `stop`), заглушка `InMemoryFocusService`, `EnvironmentValues.focusService`.
-- `Debug/DebugView.swift` (DEBUG) — отладочный экран: сгенерировать / очистить данные, сдвиг «сейчас» (на текущую задачу, перед следующей, вернуть). Вход — Настройки → «Отладка».
+- `Debug/DebugView.swift` (DEBUG) — отладочный экран: сгенерировать / очистить данные, сдвиг «сейчас» (на текущую задачу, перед следующей, вернуть), временный переключатель стиля прогресс-бара (пишет `AppSettings.gaugeStyle`) и проверочная дуга (±10 %, «0 → 72 %», «100 %»). Вход — Настройки → «Отладка».
 - `Schedule/ScheduleView.swift`, `Stats/StatsView.swift`, `Chat/ChatView.swift` — заглушки на `PlaceholderScreen`.
 - `Settings/SettingsView.swift` — временные настройки: язык, режим, галереи светлых/тёмных тем.
 - `Onboarding/OnboardingView.swift` — `OnboardingView` (контейнер: фон, верх «Назад»/«Пропустить», низ точки + «Далее»/«Начать», переходы, завершение) и `OnboardingPreviewHost` для превью.
@@ -134,6 +142,7 @@
 ### Тесты (`OrbitTests/`)
 - `TestSupport.swift` — `testCalendar` (Europe/Moscow) и `day(y,m,d,h,min)`.
 - `DayProgressCalculatorTests`, `TemplateTaskGeneratorTests`, `MissedTaskMarkerTests`, `StreakEngineTests`, `ThemeTests`, `DataLayerTests` (SwiftData в памяти).
+- `GaugeStylesTests` (раскладка делений и маркеры, зажигание по одному, смена цели, волна, фаза, пузырёк).
 - `GaugeTests` (режимы, границы, пересечения, округления, сегменты, интервал обновления, «100 %», геометрия, подписи выреза, палитра).
 - `HomeLogicTests` (части суток, приветствие, дата, итог дня, экранное время, барабан 23:59, секундомер фокуса), `DebugDataTests` (генератор, сдвиг «сейчас», запись/очистка в SwiftData).
 - `OnboardingFlowTests` (экраны, имя, порог, барабан, mesh), `AIProviderCatalogTests` (каталог, поиск, форма ключа, заглушка проверки, хранилище), `OnboardingModelTests` (переходы, проверка ключа, запись в SwiftData, разрешения).
@@ -187,6 +196,16 @@
 - **(2.3) Отражение под дугой** — перевёрнутая и сжатая по высоте (×0.35) копия заполнения, blur 40, 15 %; выходит за квадрат вниз, под блоки «Статистика» / «Новая задача».
 - **(2.3) Пульс головы** — 1 → 1.25 → 1 за 1.6 с (весь цикл), косинус через `TimelineView` только у точки. «Свободный день» — пустой трек + «дышащее» свечение цвета заполнения (14–30 %, 4 с).
 - **(2.3) «100 % дня» празднуется при переходе процента дня к 100** во время показа (не при каждом открытии уже закрытого дня): вспышка + `sensoryFeedback(.success)` + `AppSound.complete`. В энергосбережении постоянные анимации (пульс, свечение) стоят; вспышка короткая и остаётся.
+- **(2.4) Размер процентов — от стиля:** в протоколе `percentScale` (по умолчанию 1); «Деления» — SF Mono (`.monospaced`) ×1.3 ≈ 73 pt («очень крупно»). Главная не менялась.
+- **(2.4) «Стекло» всегда стеклянное**, даже если блоки темы — сплошная заливка (стиль и есть стекло). Тонировка — `glassTint` темы, как у карточек. Трубка — `Color.clear` с `.glassEffect(_, in: GaugeTubeShape)`; жидкость лежит поверх стекла (ширина 20 pt, зазор 4 pt), поверх неё — свой блик у внешнего края (сверху ярче, к низу исчезает): так жидкость выглядит налитой внутрь.
+- **(2.4) «Долив»:** любое изменение прогресса у «Стекла» идёт пружиной `Motion.gaugePour` (0.55 / 0.62, лёгкий перелив) — и ход времени, и смена задачи; подменяется через `.transaction(value:)` внутри стиля. Без анимации и при «Уменьшении движения» решает контейнер.
+- **(2.4) Волна** — одна синусоида на ширину жидкости, сдвиг вдоль дуги ±2 pt, полный пробег за 1.4 с, кадр в кадр (`TimelineView(.animation)`). При «Уменьшении движения» и в энергосбережении застывает (форма остаётся). Дно у начала круглое (круг цвета начала, как у «Ореола»).
+- **(2.4) Пузырёк** — только при росте прогресса, не чаще раза в 1.2 с (иначе у коротких задач, где процент растёт раз в секунду, будет газировка); рождается в жидкости в 7° позади головы, всплывает к внешнему краю, лопается за 0.9 с. Нет при «Уменьшении движения», энергосбережении и в свободный день.
+- **(2.4) Свободный день:** у «Стекла» — «дышащее» свечение под трубкой (стекло его преломляет); у «Делений» — все деления мягко «дышат» цветом заполнения. Общая функция — `GaugeFreeDayGlow.breathingOpacity`.
+- **(2.4) Градиент «Делений» закреплён за дугой** (деление на 30 % всегда одного цвета), а не растянут на заполненную часть, как у «Ореола»: иначе цвета «переезжали» бы, пока деления загораются по одному.
+- **(2.4) 54 деления по всей дуге** (первое на 135°, последнее на 405°). Маркеры — ближайшие деления не дальше четверти (0, 13, 26, 39, 53), чтобы маркер загорался ровно на 25 / 50 / 75 %. Горит всё, до чего дошёл прогресс; любое значение > 0 зажигает первое; текущее — последнее горящее. Деления выровнены по внешнему краю: обычные 14 pt внутрь, текущее 22 pt.
+- **(2.4) Зажигание:** при росте первое деление — сразу, дальше по одному через 15 мс, каждое разгорается за 0.12 с; при уменьшении гаснут так же, с конца (ТЗ говорит только про рост — симметрично, чтобы не было скачка). При первом показе деления зажигаются от нуля. Новая цель посреди зажигания — от того, что горит сейчас. При «Уменьшении движения» — сразу. Покадровая перерисовка только пока идёт зажигание (потом `TimelineView` на паузе).
+- **(2.4) DEBUG-переключатель** пишет настоящую настройку `AppSettings.gaugeStyle` (главная меняется сразу); в нём только готовые стили («Неон» и «Сегменты» добавит 2.5). Проверочная дуга — режим «итог дня» с процентом от кнопок, празднует переход к 100 %.
 - **(2.3) Звуки — протокол `SoundPlaying`** в окружении (`\.soundPlayer`), `OrbitApp` создаёт `SilentSoundPlayer`. Тумблер и громкость из настроек будет учитывать настоящий менеджер (6.6).
 
 ---
@@ -195,7 +214,8 @@
 
 | Что | Где сейчас | Заменить в |
 |---|---|---|
-| **Сборка под iOS ни разу не запускалась** (этапы 1, 2.1, 2.2 и 2.3 делались без Xcode). `DataLayerTests`, `OnboardingModelTests`, `DebugDataStoreTests` и все вью не компилировались под iOS. Чистые типы проверены Swift 6.1.2 на Linux (65 тестов логики зелёные) | весь проект | **перед 2.4**: `xcodegen generate` → `⌘B` → `⌘U`, починить ошибки |
+| **Сборка под iOS ни разу не запускалась** (этапы 1, 2.1–2.4 делались без Xcode). `DataLayerTests`, `OnboardingModelTests`, `DebugDataStoreTests` и все вью не компилировались под iOS. Чистые типы проверены Swift 6.1.2 на Linux (79 тестов логики зелёные) | весь проект | **перед 2.5**: `xcodegen generate` → `⌘B` → `⌘U`, починить ошибки |
+| Рискованные места 2.4: `glassEffect` на `Color.clear` в форме `GaugeTubeShape` (рисуется ли стекло без содержимого — если нет, подложить `Rectangle().fill(.clear)` / `.fill(.white.opacity(0.001))`), `.transaction(value:)` поверх двух `.animation(_:value:)` контейнера, `TimelineView` внутри `Animatable`-вью (`GaugeGlassLiquid`), `Canvas` + `drawLayer` с `addFilter(.blur)`, `.task(id:)` с `GaugeTickIgnition`, `nonisolated static` в `GaugeFreeDayGlow` | `GlassGaugeStyle`, `TicksGaugeStyle`, `HaloGaugeStyle` | при первой сборке; глазами на телефоне: преломление в трубке на светлой/тёмной теме, волна и пузырёк, зажигание делений, 120 Гц в Instruments |
 | Рискованные места 2.3: `View & Animatable` (`GaugeFilledArc`, `GaugeHead`), порядок двух `.animation(_:value:)` (пружина при смене задачи важнее шага), `@MainActor`-протокол стиля и `AnyOrbitGaugeStyle`, `Canvas` с методом вью внутри (Swift 6), `contentTransition(.numericText(value:))`, `.position` в `ZStack` внутри `GeometryReader` | `Gauge/*`, `HomeGauge` | при первой сборке; глазами проверить на телефоне шов градиента у начала дуги и отражение |
 | Рискованные места 2.2: `@Entry` с `(any FocusSessionService)?`, `@Observable` + `@MainActor` класс за протоколом, `TimelineView` внутри `Button`, `.containerRelativeFrame` в `ScrollView`, `#Predicate` с `isAllDay == false` в `DebugDataStore` | `FocusSessionService`, `HomeHeader`, `HomeGaugePlaceholder`, `DebugDataStore` | при первой сборке |
 | Рискованные места 2.1: `UNUserNotificationCenter.notificationSettings()` под Swift 6 (Sendable), `sensoryFeedback(trigger:)` с замыканием, `.push(from:)`-переход, `MeshGradient(smoothsColors:)` | `PermissionServices`, `OnboardingAIPage`, `OnboardingView`, `AnimatedMeshBackground` | при первой сборке |
@@ -205,12 +225,12 @@
 | Огонёк простой (один оранжевый уровень, без трещины и уровней §9) | `StreakFlameView`, `FlameTokens` | 4.6 (меняется только реализация вью) |
 | «Повторить онбординг» в настройках нет (сбросить `onboardingCompleted`) | `SettingsView` | 6.1 («О приложении») |
 | Рискованные места новых API: `Glass` / `.glassEffect`, `.buttonStyle(.glass)`, `Tab(value:)`, `symbolVariants`, шаблон ScreenTimeReport под Swift 6, `#Predicate` в `DayMaintenance` | `ThemedSurface`, `GlassButton`, `TabIcon`, `OrbitScreenTimeReport`, `DayMaintenance` | при первой сборке (перед 2.2), позже 8.4 |
-| Стили «Стекло», «Деления», «Неон», «Сегменты» показываются «Ореолом» | `GaugeStyleKind.style` | 2.4 (стекло, деления), 2.5 (неон, сегменты) |
+| Стили «Неон», «Сегменты» показываются «Ореолом» | `GaugeStyleKind.style` | 2.5 |
 | Лист «Новая задача» пустой | `NewTaskSheet` | 2.7 |
 | Задачи дня и тепловая карта на главной не сделаны | `HomeContent` (место после `ScreenTimeCard`) | 2.6 / 2.7 |
 | Сервис фокуса — заглушка в памяти (`InMemoryFocusService`): нет записи `FocusSession`, паузы, Live Activity, Быстрых команд; после перезапуска сессия теряется | `Features/Focus/FocusSessionService.swift`, `OrbitApp` | 7.1 (новая реализация `FocusSessionService`, интерфейс и места вызова не меняются) |
 | Экранное время на главной — только ручной ввод и то, что лежит в `ScreenTimeDay` (авто пишет только DEBUG-генератор); нет проверки entitlement / скрытия авто | `ScreenTimeCard`, `ScreenTimeDay` | 7.7 (авто-подсчёт), 7.6 (разрешение) |
-| DEBUG-переключатель стиля Gauge | `DebugView` | 2.4 |
+| Выбор стиля прогресс-бара — только временный DEBUG-переключатель (в релизе стиль не сменить) | `DebugView.gaugeSection` | 6.3 (превью 5 стилей в настройках; переключатель из DEBUG убрать) |
 | `StreakEngine` не подключён к жизни приложения: никто не вызывает `evaluate`/`refresh` и не пишет в `StreakStateRecord` | `DayMaintenance`, `StreakStateRecord` | 2.6 (пересчёт при отметке задач), полночь — в `DayMaintenance`; UI восстановителя — 4.7 |
 | Вкладка «Расписание» — заглушка | `ScheduleView` | 3.1–3.5 |
 | Вкладка «Статистика» — заглушка | `StatsView` | 4.2–4.7 |

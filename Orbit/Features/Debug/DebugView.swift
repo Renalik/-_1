@@ -2,26 +2,32 @@
 import SwiftUI
 import SwiftData
 
-/// Отладочный экран (только DEBUG, §15): тестовые данные за 90 дней, очистка
-/// и сдвиг «сейчас», чтобы увидеть все режимы главной (§4.2).
+/// Отладочный экран (только DEBUG, §15): тестовые данные за 90 дней, очистка,
+/// сдвиг «сейчас», чтобы увидеть все режимы главной (§4.2), и временный переключатель стиля
+/// прогресс-бара с проверочной дугой (§10.1; в настройки выбор переедет в 6.3).
 struct DebugView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.theme) private var theme
     @Environment(\.locale) private var locale
 
     @AppStorage(DebugDefaultsKey.nowOffset) private var nowOffset: Double = 0
+    @Query private var settingsRecords: [AppSettings]
 
     @State private var summary: DebugDataStore.Summary?
     @State private var timeMessageKey: String?
     @State private var confirmsGenerate = false
     @State private var confirmsClear = false
     @State private var tapCount = 0
+    @State private var samplePercent = 0
+    @State private var sampleCelebrations = 0
+    @State private var sampleReplay = 0
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Spacing.blockGap) {
                 dataSection
                 timeSection
+                gaugeSection
             }
             .padding(.horizontal, Spacing.screenEdge)
             .padding(.bottom, Spacing.xxl)
@@ -29,6 +35,7 @@ struct DebugView: View {
         .background { ThemedBackground() }
         .navigationTitle(Text(loc: "debug.title"))
         .sensoryFeedback(.impact(weight: .light), trigger: tapCount)
+        .sensoryFeedback(.success, trigger: sampleCelebrations)
         .confirmationDialog(Text(loc: "debug.data.generate.confirm"), isPresented: $confirmsGenerate,
                             titleVisibility: .visible) {
             Button { generate() } label: { Text(loc: "debug.data.generate") }
@@ -131,6 +138,70 @@ struct DebugView: View {
             timeMessageKey = spans.isEmpty ? "debug.time.noTasks" : "debug.time.noGap"
         }
         tapCount += 1
+    }
+
+    // MARK: Стиль прогресс-бара
+
+    /// Стили, которые уже сделаны («Неон» и «Сегменты» добавятся в 2.5).
+    private static let switchableStyles: [GaugeStyleKind] = [.halo, .glass, .ticks]
+
+    /// Проверочная дуга: всё как на главной (анимации, «100 %»), но процент задаётся кнопками.
+    private static let samplePercentStep = 10
+    private static let sampleReplayTarget = 72
+
+    private var gaugeStyle: GaugeStyleKind { settingsRecords.first?.gaugeStyle ?? .halo }
+
+    private var sampleState: GaugeState {
+        let done = samplePercent / Self.samplePercentStep
+        return GaugeState(mode: .dayOverview(counts: GaugeDayCounts(done: done, left: 100 / Self.samplePercentStep - done)),
+                          progress: Double(samplePercent) / 100, dayPercent: samplePercent,
+                          dayTimeProgress: 0.5, segments: [])
+    }
+
+    private var gaugeSection: some View {
+        GlassCard(interactive: false) {
+            VStack(alignment: .leading, spacing: Spacing.m) {
+                Text(loc: "debug.gauge.title").font(.headline)
+                Text(loc: "debug.gauge.detail")
+                    .font(.footnote)
+                    .foregroundStyle(theme.textSecondary.color)
+
+                GlassSegmentedControl(selection: Binding(get: { gaugeStyle }, set: { select($0) }),
+                                      options: Self.switchableStyles) { Text(loc: $0.titleKey) }
+
+                GaugeView(state: sampleState, styleKind: gaugeStyle, celebrationTrigger: sampleCelebrations)
+                    .padding(.horizontal, Spacing.xl)
+                    .padding(.vertical, Spacing.m)
+
+                HStack(spacing: Spacing.s) {
+                    GlassButton(loc: "debug.gauge.minus", fillsWidth: true) { setSample(samplePercent - Self.samplePercentStep) }
+                    GlassButton(loc: "debug.gauge.plus", fillsWidth: true) { setSample(samplePercent + Self.samplePercentStep) }
+                }
+                GlassButton(loc: "debug.gauge.replay", systemImage: "play.fill", fillsWidth: true) { sampleReplay += 1 }
+            }
+        }
+        .task(id: sampleReplay) {
+            // «Живая анимация 0 → 72 %» (§10.1): сначала сброс, после паузы — рост.
+            setSample(0, haptic: false)
+            do {
+                try await Task.sleep(for: .milliseconds(400))
+                setSample(Self.sampleReplayTarget, haptic: false)
+            } catch {}
+        }
+    }
+
+    private func select(_ kind: GaugeStyleKind) {
+        DataBootstrap.settings(in: modelContext).gaugeStyle = kind
+        try? modelContext.save()
+    }
+
+    private func setSample(_ value: Int, haptic: Bool = true) {
+        let clamped = min(max(value, 0), 100)
+        if GaugeCelebration.shouldCelebrate(previous: samplePercent, current: clamped) {
+            sampleCelebrations += 1
+        }
+        samplePercent = clamped
+        if haptic { tapCount += 1 }
     }
 }
 

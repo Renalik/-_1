@@ -72,6 +72,8 @@ struct GaugeArcShape: Shape {
     var geometry: GaugeGeometry
     var from: Double = 0
     var to: Double = 1
+    /// Другой радиус (блик «Стекла» у внешнего края); `nil` — средняя линия геометрии.
+    var radius: CGFloat? = nil
 
     var animatableData: AnimatablePair<Double, Double> {
         get { AnimatablePair(from, to) }
@@ -85,7 +87,7 @@ struct GaugeArcShape: Shape {
         // Квадрат геометрии — по центру `rect`.
         let origin = CGPoint(x: rect.midX - geometry.side / 2, y: rect.midY - geometry.side / 2)
         let center = CGPoint(x: origin.x + geometry.center.x, y: origin.y + geometry.center.y)
-        path.addArc(center: center, radius: geometry.radius,
+        path.addArc(center: center, radius: radius ?? geometry.radius,
                     startAngle: .degrees(start), endAngle: .degrees(end), clockwise: false)
         return path
     }
@@ -227,6 +229,11 @@ struct GaugeFreeDayGlow: View {
     }
 
     private func opacity(at time: TimeInterval) -> Double {
+        Self.breathingOpacity(at: time, animated: animated)
+    }
+
+    /// «Дыхание» свечения свободного дня (14–30 %, 4 с); общее для всех стилей.
+    nonisolated static func breathingOpacity(at time: TimeInterval, animated: Bool) -> Double {
         let range = GaugeTokens.freeGlowOpacityRange
         guard animated else { return (range.lowerBound + range.upperBound) / 2 }
         let phase = time.truncatingRemainder(dividingBy: GaugeTokens.freeGlowBreathPeriod) / GaugeTokens.freeGlowBreathPeriod

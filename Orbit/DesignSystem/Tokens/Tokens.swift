@@ -61,6 +61,8 @@ enum Motion {
     static let gaugeChange = Animation.spring(response: 0.7, dampingFraction: 0.82)
     /// Дуга прогресс-бара при обновлении по времени (маленький шаг, без «пружинки»).
     static let gaugeTick = Animation.easeOut(duration: 0.6)
+    /// «Стекло»: жидкость «доливается» с пружиной — лёгкий перелив и возврат (§10.1-2).
+    static let gaugePour = Animation.spring(response: 0.55, dampingFraction: 0.62)
 
     /// Полупериод пульса точки «фокус идёт».
     static let focusPulseDuration: Double = 0.8
@@ -108,6 +110,63 @@ enum GaugeTokens {
     static let headGlowRadius: CGFloat = 6
     static let headGlowOpacity: Double = 0.8
     static let headColor: HexColor = .white
+
+    // «Стекло» (стиль 2)
+    /// Трубка из Liquid Glass.
+    static let glassLineWidth: CGFloat = 28
+    /// Зазор между стенкой трубки и «жидкостью» с каждой стороны (жидкость 28 − 2 × 4 = 20 pt).
+    static let glassLiquidInset: CGFloat = 4
+    /// Волна на голове жидкости: амплитуда, полный пробег, точек на синусоиде.
+    static let glassWaveAmplitude: CGFloat = 2
+    static let glassWavePeriod: Double = 1.4
+    static let glassWaveSamples = 20
+    /// Блик сверху трубки: тонкая линия у внешнего края, сверху ярче, к низу исчезает.
+    static let glassHighlightWidth: CGFloat = 1.5
+    static let glassHighlightInset: CGFloat = 3
+    static let glassHighlightOpacity: Double = 0.6
+    /// До какой доли высоты квадрата блик доходит (дальше прозрачный).
+    static let glassHighlightFade: Double = 0.6
+    /// Глянец на жидкости: тонкая светлая линия ближе к внешнему краю.
+    static let glassSheenWidth: CGFloat = 2
+    static let glassSheenOpacity: Double = 0.3
+    /// Цвет блика, глянца и пузырька.
+    static let glassLightColor: HexColor = .white
+    /// Пузырёк при доливе.
+    static let glassBubbleSize: CGFloat = 5
+    static let glassBubbleLineWidth: CGFloat = 1
+    static let glassBubbleFillOpacity: Double = 0.25
+    static let glassBubbleStrokeOpacity: Double = 0.85
+    static let glassBubbleDuration: Double = 0.9
+    /// Не чаще одного пузырька за это время.
+    static let glassBubbleMinInterval: Double = 1.2
+    /// Насколько позади головы рождается пузырёк и на сколько сдвигается вперёд, градусы.
+    static let glassBubbleTrailDegrees: Double = 7
+    static let glassBubbleDriftDegrees: Double = 2
+
+    // «Деления» (стиль 3)
+    /// Обычное деление: длина × толщина, скругление.
+    static let tickLength: CGFloat = 14
+    static let tickWidth: CGFloat = 3
+    /// Текущее деление длиннее и ярче.
+    static let tickCurrentLength: CGFloat = 22
+    /// Насколько текущее деление светлее (доля белого).
+    static let tickCurrentBrighten: Double = 0.35
+    /// Маркер каждые 25 % — толще.
+    static let tickMarkerWidth: CGFloat = 5
+    /// Незаполненные деления: `textPrimary` 12 %.
+    static let tickUnlitOpacity: Double = 0.12
+    /// Свечение горящих делений (тёмная / светлая тема) и текущего.
+    static let tickGlowBlur: CGFloat = 6
+    static let tickGlowOpacityDark: Double = 0.75
+    static let tickGlowOpacityLight: Double = 0.4
+    static let tickCurrentGlowBlur: CGFloat = 10
+    static let tickCurrentGlowOpacity: Double = 0.9
+    /// Загорание одного деления (задержка между делениями — `GaugeTickIgnition.standardStep`, 15 мс).
+    static let tickIgniteFade: Double = 0.12
+    /// Поле вокруг делений, чтобы свечение не обрезалось краем квадрата.
+    static let tickCanvasMargin: CGFloat = 24
+    /// Цифры в центре «очень крупно»: во столько раз больше обычных 56 pt.
+    static let ticksPercentScale: CGFloat = 1.3
 
     // «Свободный день»: пустая дуга с мягким свечением
     static let freeGlowOpacityRange: ClosedRange<Double> = 0.14...0.3

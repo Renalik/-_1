@@ -33,7 +33,8 @@ struct GaugeView: View {
                     .animation(changeAnimation, value: state.identity)
                     .animation(tickAnimation, value: state.progress)
 
-                centerContent(geometry: geometry, percentDesign: style.percentFontDesign)
+                centerContent(geometry: geometry, percentDesign: style.percentFontDesign,
+                              percentScale: style.percentScale)
                 cutoutLabels(geometry: geometry, palette: palette)
 
                 GaugeBurstView(trigger: celebrationTrigger, origin: geometry.point(for: state.progress),
@@ -69,7 +70,8 @@ struct GaugeView: View {
     // MARK: Центр
 
     @ViewBuilder
-    private func centerContent(geometry: GaugeGeometry, percentDesign: Font.Design) -> some View {
+    private func centerContent(geometry: GaugeGeometry, percentDesign: Font.Design,
+                               percentScale: CGFloat) -> some View {
         Group {
             if state.mode.isFreeDay {
                 Text(loc: "home.gauge.freeDay")
@@ -82,7 +84,7 @@ struct GaugeView: View {
             } else {
                 VStack(spacing: Spacing.xs) {
                     Text(verbatim: "\(state.displayPercent)%")
-                        .font(.system(size: percentSize, weight: .bold, design: percentDesign))
+                        .font(.system(size: percentSize * percentScale, weight: .bold, design: percentDesign))
                         .monospacedDigit()
                         .foregroundStyle(theme.textPrimary.color)
                         .lineLimit(1)
@@ -254,14 +256,15 @@ enum GaugePreviewData {
     }
 }
 
-/// Превью: прогресс-бар на фоне темы, по ширине как на главной.
-private struct GaugePreview: View {
+/// Превью: прогресс-бар на фоне темы, по ширине как на главной. Общее для превью всех стилей.
+struct GaugePreview: View {
     let state: GaugeState
+    var styleKind: GaugeStyleKind = .halo
     let theme: Theme
 
     var body: some View {
         ScrollView {
-            GaugeView(state: state)
+            GaugeView(state: state, styleKind: styleKind)
                 .containerRelativeFrame(.horizontal) { width, _ in width * Sizes.gaugeWidthFraction }
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, Spacing.xxl)
@@ -273,7 +276,8 @@ private struct GaugePreview: View {
 }
 
 /// Живое превью: смена режимов и вспышка «100 %».
-private struct GaugePlayground: View {
+struct GaugePlayground: View {
+    var styleKind: GaugeStyleKind = .halo
     let theme: Theme
     @State private var index = 0
     @State private var celebrations = 0
@@ -283,7 +287,7 @@ private struct GaugePlayground: View {
 
     var body: some View {
         VStack(spacing: Spacing.xl) {
-            GaugeView(state: states[index], celebrationTrigger: celebrations)
+            GaugeView(state: states[index], styleKind: styleKind, celebrationTrigger: celebrations)
                 .containerRelativeFrame(.horizontal) { width, _ in width * Sizes.gaugeWidthFraction }
             GlassButton(loc: "onboarding.next") {
                 index = (index + 1) % states.count

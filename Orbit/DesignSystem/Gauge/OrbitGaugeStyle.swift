@@ -34,6 +34,8 @@ protocol OrbitGaugeStyle {
     var lineWidth: CGFloat { get }
     /// Шрифт крупных процентов в центре: по умолчанию SF Rounded («Деления» — моно).
     var percentFontDesign: Font.Design { get }
+    /// Множитель размера крупных процентов (1 — обычные ~56 pt; «Деления» — «очень крупно»).
+    var percentScale: CGFloat { get }
     /// Дуга в квадрате `configuration.geometry.side`. Значение `progress` анимирует контейнер,
     /// поэтому всё, что от него зависит, должно быть `Animatable` (иначе прыгнет без анимации).
     @ViewBuilder func makeBody(configuration: OrbitGaugeConfiguration) -> Body
@@ -41,18 +43,21 @@ protocol OrbitGaugeStyle {
 
 extension OrbitGaugeStyle {
     var percentFontDesign: Font.Design { .rounded }
+    var percentScale: CGFloat { 1 }
 }
 
 /// Стиль со стёртым типом — чтобы выбирать его по настройке.
 struct AnyOrbitGaugeStyle {
     let lineWidth: CGFloat
     let percentFontDesign: Font.Design
+    let percentScale: CGFloat
     private let make: @MainActor (OrbitGaugeConfiguration) -> AnyView
 
     @MainActor
     init<S: OrbitGaugeStyle>(_ style: S) {
         lineWidth = style.lineWidth
         percentFontDesign = style.percentFontDesign
+        percentScale = style.percentScale
         make = { AnyView(style.makeBody(configuration: $0)) }
     }
 
@@ -63,13 +68,18 @@ struct AnyOrbitGaugeStyle {
 }
 
 extension GaugeStyleKind {
-    /// Реестр стилей. «Стекло» и «Деления» — 2.4, «Неон» и «Сегменты» — 2.5;
-    /// до тех пор они показываются «Ореолом» (заглушка в «Заглушках и долгах»).
+    /// Реестр стилей. «Неон» и «Сегменты» — 2.5; до тех пор они показываются «Ореолом»
+    /// (заглушка в «Заглушках и долгах»).
     @MainActor
     var style: AnyOrbitGaugeStyle {
         switch self {
         case .halo: AnyOrbitGaugeStyle(HaloGaugeStyle())
-        case .glass, .ticks, .neon, .segments: AnyOrbitGaugeStyle(HaloGaugeStyle())
+        case .glass: AnyOrbitGaugeStyle(GlassGaugeStyle())
+        case .ticks: AnyOrbitGaugeStyle(TicksGaugeStyle())
+        case .neon, .segments: AnyOrbitGaugeStyle(HaloGaugeStyle())
         }
     }
+
+    /// Ключ названия стиля в String Catalog (DEBUG-переключатель; настройки — 6.3).
+    var titleKey: String { "gaugeStyle.\(rawValue)" }
 }
