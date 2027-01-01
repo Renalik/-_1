@@ -38,6 +38,13 @@ struct HomeContent: View {
     @State private var showsNewTask = false
     @State private var showsScreenTime = false
     @State private var tapCount = 0
+    /// Стрик перед последней отметкой — чтобы заметить новый уровень (§3, §4.5).
+    @State private var lastStreak: StreakPreview?
+    @State private var streakTick = 0
+
+    @Environment(\.modelContext) private var modelContext
+    @Environment(\.soundPlayer) private var soundPlayer
+    @Environment(\.theme) private var theme
 
     private let day: Date
 
@@ -59,8 +66,54 @@ struct HomeContent: View {
 
     /// Задачи дня для прогресс-бара (§4.2) — с иконкой и цветом категории.
     private var gaugeTasks: [GaugeTaskInput] {
-        let byID = Dictionary(categories.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let byID = categoriesByID
         return tasks.map { $0.gaugeInput(category: $0.categoryID.flatMap { byID[$0] }) }
+    }
+
+    private var categoriesByID: [UUID: TaskCategory] {
+        Dictionary(categories.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+    }
+
+    /// Строки блока «Задачи дня» (§4.5): время 12/24 ч по настройке, без времени — `nil`.
+    private var taskRows: [TaskRowModel] {
+        let byID = categoriesByID
+        let use24Hour = settings?.use24HourTime ?? false
+        return tasks.map { task in
+            let category = task.categoryID.flatMap { byID[$0] }
+            return TaskRowModel(id: task.id, title: task.title,
+                                timeText: task.isAllDay ? nil
+                                    : TaskTimeText.range(start: task.start, end: task.end, use24Hour: use24Hour),
+                                status: task.status, partialPercent: task.partialPercent,
+                                color: category.flatMap { HexColor(hex: $0.colorHex) } ?? theme.accent,
+                                iconName: category?.iconName, categoryName: category?.name,
+                                focusLinked: task.focusLinked)
+        }
+    }
+
+    private var taskEntries: [TaskListEntry] {
+        tasks.map { TaskListEntry(id: $0.id, start: $0.start, end: $0.end, isAllDay: $0.isAllDay,
+                                  status: $0.status, title: $0.title) }
+    }
+
+    /// Стрик с учётом сегодняшних отметок — пересчитывается сразу (§4.5-6), в базу не пишется:
+    /// засчитывание дня — дело полуночного пересчёта.
+    private var streakPreview: StreakPreview {
+        guard let streak else { return StreakPreview(count: 0, countsToday: false, isBroken: false) }
+        let engine = StreakEngine(rules: StreakRules(threshold: settings?.streakThreshold ?? 70))
+        return StreakPreview.make(state: streak.snapshot,
+                                  todayOutcome: DayProgressCalculator.outcome(for: tasks.map(\.scoreInput)),
+                                  now: now, engine: engine)
+    }
+
+    /// Отметка задачи из списка: статус, процент и время выполнения пишутся в базу,
+    /// `@Query` сразу пересчитывает прогресс-бар, «Статистику» и стрик.
+    private func apply(_ id: UUID, _ action: TaskStatusAction) {
+        guard let task = tasks.first(where: { $0.id == id }) else { return }
+        let change = TaskStatusChange.applying(action, at: now)
+        task.status = change.status
+        task.partialPercent = change.partialPercent
+        task.completedAt = change.completedAt
+        try? modelContext.save()
     }
 
     /// Задача, идущая сейчас (для привязки фокус-сессии, §8) — та же, что в прогресс-баре.
@@ -73,8 +126,8 @@ struct HomeContent: View {
             VStack(alignment: .leading, spacing: Spacing.blockGap) {
                 HomeHeader(now: now,
                            userName: settings?.userName ?? "",
-                           streakCount: streak?.current ?? 0,
-                           streakBroken: streak?.brokenOn != nil,
+                           streakCount: streakPreview.count,
+                           streakBroken: streakPreview.isBroken,
                            currentTaskID: currentTaskID,
                            onOpenStreak: onOpenStats)
 
@@ -94,6 +147,12 @@ struct HomeContent: View {
                     tapCount += 1
                     showsScreenTime = true
                 }
+
+                HomeTaskList(rows: taskRows, entries: taskEntries, onAction: apply)
+
+                HomeHeatmap(today: now, shape: settings?.heatmapCellShape ?? .roundedSquare) {
+                    tapCount += 1
+                }
             }
             .padding(.horizontal, Spacing.screenEdge)
             .padding(.top, Spacing.s)
@@ -103,8 +162,17 @@ struct HomeContent: View {
         .background { ThemedBackground() }
         .sensoryFeedback(.impact(weight: .light), trigger: tapCount)
         .sensoryFeedback(.impact(weight: .light), trigger: screenTime.effectiveMinutes)
+        .sensoryFeedback(.success, trigger: streakTick)
+        .onAppear { lastStreak = streakPreview }
+        .onChange(of: streakPreview) { old, new in
+            if StreakPreview.didLevelUp(from: lastStreak ?? old, to: new) {
+                streakTick += 1
+                soundPlayer?.play(.streakUp)
+            }
+            lastStreak = new
+        }
         .sheet(isPresented: $showsNewTask) {
-            NewTaskSheet()
+            NewTaskSheet(now: now)
         }
         .sheet(isPresented: $showsScreenTime) {
             ScreenTimeSheet(day: day, reading: screenTime)

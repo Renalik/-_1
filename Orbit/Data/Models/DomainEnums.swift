@@ -19,8 +19,12 @@ enum TaskSourceKind: String, Codable, Sendable {
 
 /// Действие переопределения шаблона на конкретный день.
 enum TemplateOverrideAction: String, Codable, Sendable {
+    /// Шаблон в этот день не создаёт задачу.
     case skip
+    /// Другое название или время только в этот день.
     case modify
+    /// Задача в этот день есть, но отменена (3.3). Название и время — как у `modify`, если заданы.
+    case cancel
 }
 
 /// Источник экранного времени за день.

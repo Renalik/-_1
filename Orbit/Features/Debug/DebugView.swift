@@ -142,8 +142,10 @@ struct DebugView: View {
 
     // MARK: Стиль прогресс-бара
 
-    /// Стили, которые уже сделаны («Неон» и «Сегменты» добавятся в 2.5).
-    private static let switchableStyles: [GaugeStyleKind] = [.halo, .glass, .ticks]
+    /// Все пять стилей §10.1.
+    private static let switchableStyles: [GaugeStyleKind] = GaugeStyleKind.allCases
+    /// Проверочный день из 10 задач: у «Сегментов» — по капсуле на задачу.
+    private static let sampleTaskIDs: [UUID] = (0..<(100 / samplePercentStep)).map { _ in UUID() }
 
     /// Проверочная дуга: всё как на главной (анимации, «100 %»), но процент задаётся кнопками.
     private static let samplePercentStep = 10
@@ -155,7 +157,11 @@ struct DebugView: View {
         let done = samplePercent / Self.samplePercentStep
         return GaugeState(mode: .dayOverview(counts: GaugeDayCounts(done: done, left: 100 / Self.samplePercentStep - done)),
                           progress: Double(samplePercent) / 100, dayPercent: samplePercent,
-                          dayTimeProgress: 0.5, segments: [])
+                          dayTimeProgress: 0.5,
+                          segments: Self.sampleTaskIDs.enumerated().map { index, id in
+                              GaugeSegment(id: id, status: index < done ? .done : .pending,
+                                           partialPercent: nil, color: nil, isCurrent: false)
+                          })
     }
 
     private var gaugeSection: some View {

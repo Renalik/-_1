@@ -1,0 +1,125 @@
+# Сборка Orbit на GitHub: неподписанный .ipa для Sideloadly + прогон тестов.
+# Запуск: каждый push в main или вручную (Actions → Build IPA → Run workflow).
+name: Build IPA
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: build-ipa-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 60
+    env:
+      NO_SIGN: CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY= CODE_SIGN_ENTITLEMENTS=
+
+    steps:
+      - name: Забрать код
+        uses: actions/checkout@v4
+
+      - name: Версия Xcode
+        run: |
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+
+      - name: Установить XcodeGen и создать проект
+        run: |
+          brew install xcodegen
+          xcodegen generate
+
+      - name: Собрать приложение (без подписи)
+        id: build
+        run: |
+          set -o pipefail
+          xcodebuild build \
+            -project Orbit.xcodeproj \
+            -scheme Orbit \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            $NO_SIGN 2>&1 | tee build.log
+
+      - name: Упаковать .ipa
+        id: ipa
+        if: steps.build.outcome == 'success'
+        run: |
+          APP=build/Build/Products/Release-iphoneos/Orbit.app
+          test -d "$APP"
+          mkdir -p out/full/Payload out/noext/Payload
+          cp -R "$APP" out/full/Payload/
+          (cd out/full && zip -qry ../Orbit.ipa Payload)
+          # Вариант без расширений (виджеты, Экранное время): для бесплатного Apple ID
+          cp -R "$APP" out/noext/Payload/
+          rm -rf out/noext/Payload/Orbit.app/PlugIns out/noext/Payload/Orbit.app/Extensions
+          (cd out/noext && zip -qry ../Orbit-no-extensions.ipa Payload)
+          ls -la out/*.ipa
+
+      - name: Выложить .ipa
+        if: steps.ipa.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: Orbit-ipa
+          path: |
+            out/Orbit.ipa
+            out/Orbit-no-extensions.ipa
+          retention-days: 14
+
+      - name: Тесты на симуляторе
+        id: tests
+        if: steps.build.outcome == 'success'
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          UDID=$(xcrun simctl list devices available -j \
+            | jq -r '[.devices | to_entries[] | select(.key | contains("iOS-26")) | .value[] | select(.name | startswith("iPhone"))][0].udid')
+          echo "Симулятор: $UDID"
+          test -n "$UDID" && test "$UDID" != "null"
+          xcodebuild test \
+            -project Orbit.xcodeproj \
+            -scheme Orbit \
+            -destination "id=$UDID" \
+            -derivedDataPath build-tests \
+            -resultBundlePath TestResults.xcresult \
+            $NO_SIGN 2>&1 | tee test.log
+
+      - name: Итог (ошибки сборки и упавшие тесты)
+        if: always()
+        run: |
+          {
+            echo "## Orbit"
+            echo "- Сборка: ${{ steps.build.outcome }}"
+            echo "- Тесты: ${{ steps.tests.outcome }}"
+            if [ -f build.log ] && grep -q "error:" build.log; then
+              echo "### Ошибки компиляции"
+              echo '```'
+              grep -E "error:" build.log | sed "s|$GITHUB_WORKSPACE/||" | sort -u | head -150
+              echo '```'
+            fi
+            if [ -f test.log ]; then
+              echo "### Тесты"
+              echo '```'
+              grep -E "error:|✘|failed|Test run with|Executed" test.log | sed "s|$GITHUB_WORKSPACE/||" | sort -u | head -150
+              echo '```'
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Выложить логи
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: logs
+          path: |
+            build.log
+            test.log
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Отметить упавшие тесты
+        if: steps.tests.outcome == 'failure'
+        run: |
+          echo "::warning::Часть тестов упала, подробности в Summary и в logs/test.log"

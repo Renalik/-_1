@@ -26,6 +26,23 @@ struct SettingsView: View {
                                               block: .settingsSection) { Text(loc: "appearance.\($0.rawValue)") }
                     }
 
+                    section("category.list.title") {
+                        NavigationLink {
+                            CategoryListView()
+                        } label: {
+                            GlassCard {
+                                HStack {
+                                    Label { Text(loc: "category.list.open") } icon: { Image(systemName: "square.grid.2x2") }
+                                        .font(.body.weight(.semibold))
+                                    Spacer()
+                                    Image(systemName: "chevron.right")
+                                        .font(.footnote.weight(.semibold))
+                                        .foregroundStyle(theme.textSecondary.color)
+                                }
+                            }
+                        }
+                        .buttonStyle(CardPressStyle())
+                    }
                     section("settings.lightTheme") {
                         gallery(themeManager.lightThemes)
                     }

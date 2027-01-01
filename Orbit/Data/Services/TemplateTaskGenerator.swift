@@ -39,6 +39,8 @@ struct GeneratedTask: Hashable, Sendable {
     var isAllDay: Bool
     var focusLinked: Bool
     var remindersOn: Bool
+    /// Отменена переопределением `.cancel` (3.3).
+    var isCancelled: Bool = false
 }
 
 /// Ленивая генерация экземпляров шаблона (§3 «Генерация задач из шаблона»).
@@ -70,15 +72,17 @@ struct TemplateTaskGenerator: Sendable {
                 var title = template.title
                 var startMinute = template.startMinute
                 var endMinute = template.endMinute
+                var isCancelled = false
 
                 if let override = dayOverrides[template.id] {
                     switch override.action {
                     case .skip:
                         return nil
-                    case .modify:
+                    case .modify, .cancel:
                         if let t = override.title, !t.trimmingCharacters(in: .whitespaces).isEmpty { title = t }
                         if let s = override.startMinute { startMinute = s }
                         if let e = override.endMinute { endMinute = e }
+                        isCancelled = override.action == .cancel
                     }
                 }
 
@@ -102,7 +106,8 @@ struct TemplateTaskGenerator: Sendable {
                                      end: end,
                                      isAllDay: isAllDay,
                                      focusLinked: template.focusLinked,
-                                     remindersOn: template.remindersOn)
+                                     remindersOn: template.remindersOn,
+                                     isCancelled: isCancelled)
             }
             .sorted { ($0.isAllDay ? 0 : 1, $0.start, $0.title) < ($1.isAllDay ? 0 : 1, $1.start, $1.title) }
     }

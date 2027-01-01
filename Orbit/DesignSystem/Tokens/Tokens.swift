@@ -8,6 +8,7 @@ enum Spacing {
     static let blockGap: CGFloat = 12
     /// Внутренний отступ карточки.
     static let cardPadding: CGFloat = 16
+    static let xxs: CGFloat = 2
     static let xs: CGFloat = 4
     static let s: CGFloat = 8
     static let m: CGFloat = 12
@@ -85,6 +86,8 @@ enum Opacity {
     static let inactiveDot: Double = 0.25
     /// Трек полосок и дуг поверх `textPrimary` (§10.1: трек 8 %).
     static let track: Double = 0.08
+    /// Неактивные кнопки (стрелка «вперёд» на текущем периоде).
+    static let disabled: Double = 0.3
     /// Минимальная яркость пульсирующей точки фокуса.
     static let pulseDim: Double = 0.35
 }
@@ -168,6 +171,55 @@ enum GaugeTokens {
     /// Цифры в центре «очень крупно»: во столько раз больше обычных 56 pt.
     static let ticksPercentScale: CGFloat = 1.3
 
+    // «Неон» (стиль 4)
+    /// Внешняя дуга (процент) и внутренняя (доля суток), между ними зазор.
+    static let neonLineWidth: CGFloat = 6
+    static let neonInnerLineWidth: CGFloat = 2
+    static let neonInnerGap: CGFloat = 6
+    /// Внутренняя дуга приглушена: доля от яркости внешней.
+    static let neonInnerOpacity: Double = 0.45
+    /// Bloom: три размытые копии заполнения (радиус и прозрачность каждой).
+    static let neonBloomRadii: [CGFloat] = [4, 10, 22]
+    static let neonBloomOpacities: [Double] = [0.9, 0.6, 0.4]
+    /// В режиме энергосбережения — без самого широкого слоя bloom.
+    static let neonBloomLayersLowPower = 2
+    /// Светящаяся «нить» по центру заполнения: толщина и подмес белого.
+    static let neonCoreWidth: CGFloat = 2
+    static let neonCoreWhiten: Double = 0.55
+    /// На светлых темах вместо bloom — мягкая тень цвета заполнения.
+    static let neonShadowRadius: CGFloat = 4
+    static let neonShadowY: CGFloat = 2
+    static let neonShadowOpacity: Double = 0.35
+    /// Комета на голове: яркая точка и затухающий хвост.
+    static let neonCometDot: CGFloat = 9
+    static let neonCometGlowRadius: CGFloat = 8
+    static let neonCometTailDegrees: Double = GaugeNeonLayout.tailDegrees
+    /// Хвост чуть толще дуги, чтобы читался поверх bloom.
+    static let neonCometTailWidth: CGFloat = 6
+
+    // «Сегменты» (стиль 5)
+    /// Толщина капсул.
+    static let segmentsLineWidth: CGFloat = 18
+    /// Зазор между капсулами, градусы дуги.
+    static let segmentsGapDegrees: Double = GaugeSegmentLayout.gapDegrees
+    /// Больше 12 задач — 12 сегментов с группами задач; у текущей задачи — 12 сегментов по времени.
+    static let segmentsMaxCount = GaugeSegmentLayout.maxCount
+    static let segmentsTimeCount = GaugeSegmentLayout.timeCount
+    /// Штриховка пропущенного: шаг, толщина, прозрачность `textPrimary`.
+    static let segmentsHatchSpacing: CGFloat = 5
+    static let segmentsHatchWidth: CGFloat = 1.5
+    static let segmentsHatchOpacity: Double = 0.35
+    /// Shimmer на текущем: период пробега, ширина блика (доля капсулы), яркость.
+    static let segmentsShimmerPeriod: Double = 1.8
+    static let segmentsShimmerWidth: Double = 0.45
+    static let segmentsShimmerOpacity: Double = 0.5
+    /// Свечение заполненных капсул на тёмной / светлой теме.
+    static let segmentsGlowBlur: CGFloat = 8
+    static let segmentsGlowOpacityDark: Double = 0.5
+    static let segmentsGlowOpacityLight: Double = 0.2
+    /// Поле вокруг капсул под свечение.
+    static let segmentsCanvasMargin: CGFloat = 20
+
     // «Свободный день»: пустая дуга с мягким свечением
     static let freeGlowOpacityRange: ClosedRange<Double> = 0.14...0.3
     static let freeGlowBreathPeriod: Double = 4
@@ -188,4 +240,231 @@ enum FlameTokens {
     static let base: [HexColor] = ["#FFD60A", "#FF9F0A", "#FF6A00"]
     static let core: [HexColor] = ["#FFF6D5", "#FFD60A"]
     static let glowOpacity: Double = 0.45
+}
+
+/// Список задач дня на главной (§4.5).
+enum TaskListTokens {
+    /// Диаметр чекбокса.
+    static let checkbox: CGFloat = 26
+    /// Толщина обводки пустого чекбокса.
+    static let checkboxStroke: CGFloat = 2
+    /// Толщина галочки.
+    static let checkmarkStroke: CGFloat = 2.5
+    /// Галочка рисуется за это время.
+    static let checkmarkDuration: Double = 0.25
+    /// Сколько отмеченная строка стоит на месте, прежде чем уехать вниз.
+    static let settleDelay: Double = 0.4
+    /// Отступы внутри строки.
+    static let rowPaddingV: CGFloat = 12
+    static let rowPaddingH: CGFloat = 14
+    /// Промежуток между строками.
+    static let rowGap: CGFloat = 8
+    /// Иконка категории и значок фокуса.
+    static let icon: CGFloat = 15
+    /// Приглушение выполненных / отменённых / пропущенных строк.
+    static let settledOpacity: Double = 0.55
+    /// Заливка «пирога» частичного выполнения.
+    static let pieOpacity: Double = 0.85
+    /// Штриховая обводка чекбокса «не выполнено».
+    static let missedDash: [CGFloat] = [3, 3]
+}
+
+extension TaskListTokens {
+    /// Свайп: с какого сдвига срабатывает действие.
+    static let swipeThreshold: CGFloat = 88
+    /// Свайп не начинается раньше (чтобы не мешать прокрутке и тапам).
+    static let swipeMinDistance: CGFloat = 18
+    /// Насколько медленнее едет карточка за порогом.
+    static let swipeResistance: CGFloat = 0.3
+}
+
+/// Лист «Новая задача» (§5.4).
+enum NewTaskTokens {
+    /// Шаг начала по умолчанию: ближайшие 15 минут после «сейчас».
+    static let startStep = 15
+    /// Длительность новой задачи по умолчанию, минуты.
+    static let defaultDuration = 60
+    /// Короче задача быть не может, минуты.
+    static let minDuration = 5
+    /// Начало задачи на будущий день из календаря: 09:00.
+    static let futureDayStartMinute = 9 * 60
+    /// Шаг колёсика времени, минуты.
+    static let pickerStep = 5
+    /// Кружок цвета категории в выборе.
+    static let categoryDot: CGFloat = 10
+}
+
+/// Новая категория (§5.3).
+enum CategoryPickerTokens {
+    /// Ячейка иконки в сетке.
+    static let iconCell: CGFloat = 44
+    /// Иконка внутри ячейки.
+    static let iconGlyph: CGFloat = 20
+    /// Кружок цвета палитры.
+    static let swatch: CGFloat = 32
+    /// Кольцо выбранного цвета / иконки.
+    static let selectionRing: CGFloat = 2.5
+    /// Подложка невыбранной иконки.
+    static let iconFillOpacity: Double = 0.12
+    /// Подложка выбранной иконки.
+    static let iconSelectedOpacity: Double = 0.28
+    /// Превью категории наверху листа.
+    static let preview: CGFloat = 64
+}
+
+/// Пересечения и свободные окна (§5.5).
+enum TaskConflictTokens {
+    /// Сетка начала свободного окна, минуты.
+    static let slotStep = 5
+    /// Сколько окон алгоритм рассматривает для «Спросить ИИ».
+    static let advisorCandidates = 6
+    /// Сколько окон показывает «Спросить ИИ».
+    static let advisorMaxSlots = 3
+    /// «Хорошее» время по истории: процент выполнения от этого значения.
+    static let goodHistoryPercent = 70
+    /// Задачи истории в пределах ±радиуса от начала окна, минуты.
+    static let historyRadius = 60
+    /// Меньше задач в истории — объяснение «обычно N %» не показывается.
+    static let historyMinSamples = 3
+    /// Сколько дней истории берётся для «Спросить ИИ».
+    static let historyDays = 28
+}
+
+/// Тепловая карта на главной (§4.6).
+enum HeatmapTokens {
+    /// Сколько дней показывать.
+    static let days = 60
+    /// Промежуток между клетками.
+    static let cellGap: CGFloat = 4
+    /// Клетка не больше этого размера (на широких экранах карта не растягивается).
+    static let maxCell: CGFloat = 22
+    /// Скругление клетки «скруглённый квадрат» — доля стороны.
+    static let roundedRatio: CGFloat = 0.28
+    /// Обводка клетки «сегодня».
+    static let todayStroke: CGFloat = 1.5
+    /// Легенда: кружок уровня.
+    static let legendCell: CGFloat = 10
+}
+
+/// Календарь (§5, §5.1).
+enum ScheduleTokens {
+    // Шкала
+    /// Высота часа по умолчанию (§5.1: 1 ч = 64 pt).
+    static let hourHeight: CGFloat = 64
+    /// Пределы масштаба щипком (§5.1: 40–120 pt).
+    static let hourHeightRange: ClosedRange<CGFloat> = 40...120
+    /// Колонка подписей часов слева.
+    static let gutterWidth: CGFloat = 52
+    /// Отступ шкалы сверху и снизу, чтобы подписи 00:00 и 24:00 не обрезались.
+    static let timelineInset: CGFloat = 12
+    /// Доля высоты окна над точкой автоскролла («сейчас» — в верхней четверти).
+    static let autoscrollAnchor: CGFloat = 0.25
+    /// Куда прокручивать день без задач, минута от полуночи (08:00).
+    static let defaultScrollMinute = 8 * 60
+    /// Линия «сейчас»: цвет (системный красный), толщина, точка на левом краю.
+    static let nowLine = HexColor(red: 1, green: 0.231, blue: 0.188)
+    static let nowLineWidth: CGFloat = 1.5
+    static let nowDot: CGFloat = 8
+    /// Разделители часов поверх `textPrimary`.
+    static let hourLineOpacity: Double = 0.08
+
+    // Блок задачи
+    /// Заливка цветом категории (§5.1: 25 %).
+    static let blockFillOpacity: Double = 0.25
+    /// Полоса слева (§5.1: 4 pt).
+    static let blockStripe: CGFloat = 4
+    static let blockCornerRadius: CGFloat = 8
+    /// Короче на шкале блок не рисуется — иначе не влезет строка текста.
+    static let blockMinHeight: CGFloat = 22
+    /// С этой высоты время переносится на вторую строку.
+    static let blockTwoLineHeight: CGFloat = 40
+    /// Зазор между соседними колонками и справа от шкалы.
+    static let blockGap: CGFloat = 2
+    /// Прозрачность отменённой задачи.
+    static let cancelledOpacity: Double = 0.45
+    /// Сколько задач «весь день» видно без «Ещё».
+    static let allDayVisibleLimit = 3
+
+    // Полоса недели и месяц
+    /// Кружок числа дня.
+    static let dayCircle: CGFloat = 34
+    /// Точки-индикаторы под числом.
+    static let dot: CGFloat = 5
+    static let dotLimit = 3
+    /// Высота полосы недели (подпись дня + кружок + точки).
+    static let weekStripHeight: CGFloat = 70
+    /// Сколько недель листается в каждую сторону от текущей (≈ 5 лет).
+    static let weekPagingSpan = 260
+
+    /// Плавающая кнопка «+».
+    static let addButton: CGFloat = 56
+    /// Запас снизу под плавающую кнопку.
+    static let addButtonClearance: CGFloat = 72
+
+    // Жесты на шкале (3.2)
+    /// Привязка времени при переносе, растяжении и протяжке, минуты (§5.1).
+    static let snapStep = 5
+    /// Сколько держать палец, чтобы начался жест. Раньше палец уходит в прокрутку.
+    static let pressDuration: TimeInterval = 0.35
+    /// Насколько палец может сдвинуться, пока жест ещё не начался, pt.
+    static let pressAllowableMovement: CGFloat = 10
+    /// Нижняя зона блока, за которую меняется длительность, pt.
+    static let resizeHandleZone: CGFloat = 14
+    /// Ручка растяжения внизу блока.
+    static let resizeGrip = CGSize(width: 18, height: 3)
+    /// Зона у верхнего и нижнего края, где шкала едет сама, pt.
+    static let edgeScrollZone: CGFloat = 56
+    /// Скорость автопрокрутки у самого края, pt/с.
+    static let edgeScrollMaxSpeed: CGFloat = 900
+    /// Поднятый блок: масштаб, тень, прозрачность оставленного на месте.
+    static let liftScale: CGFloat = 1.03
+    static let liftShadowRadius: CGFloat = 10
+    static let liftGhostOpacity: Double = 0.3
+    /// Рамка окна новой задачи при протяжке.
+    static let createStrokeDash: [CGFloat] = [5, 4]
+    /// Шаг сдвига блока из VoiceOver, минуты.
+    static let accessibilityShift = 15
+}
+
+/// «Моя неделя» и задачи шаблона (3.3).
+enum TemplateTokens {
+    /// Высота кнопки дня недели в листе шаблона и в «Моей неделе», pt.
+    static let weekdayChip: CGFloat = 36
+    /// Точек категорий под днём недели в «Моей неделе».
+    static let weekdayDots = 3
+    /// Диаметр точки категории, pt.
+    static let weekdayDot: CGFloat = 5
+}
+
+
+// MARK: - Статистика: кольца (§6.2)
+
+/// Тройные кольца экрана «Статистика»: размеры, зазоры, подсветка выбранной метрики.
+enum StatsRingTokens {
+    /// Внешний диаметр блока колец, pt.
+    static let diameter: CGFloat = 196
+    /// Толщина кольца в покое, pt.
+    static let lineWidth: CGFloat = 22
+    /// Зазор между кольцами, pt.
+    static let gap: CGFloat = 4
+    /// Во сколько раз толще выбранное кольцо (+30%).
+    static let selectedScale: CGFloat = 1.3
+    /// Непрозрачность невыбранных колец.
+    static let dimmedOpacity: Double = 0.3
+    /// Насколько ярче выбранное кольцо (модификатор brightness).
+    static let selectedBrightness: Double = 0.06
+    /// Непрозрачность дорожки под кольцом (цвет кольца, приглушённый).
+    static let trackOpacity: Double = 0.18
+    /// Тень на конце второго круга: радиус и доля толщины для смещения.
+    static let headShadowRadius: CGFloat = 3
+    static let headShadowOffset: CGFloat = 0.18
+    static let headShadowOpacity: Double = 0.35
+    /// Предупреждающий цвет второго круга телефона сверх лимита (красно-оранжевый).
+    static let phoneOverflow: [HexColor] = ["#FF3B30", "#FF7A1A"]
+    /// Кружок-маркер метрики в легенде, pt.
+    static let legendDot: CGFloat = 10
+    /// Непрозрачность строк легенды невыбранных метрик.
+    static let legendDimmedOpacity: Double = 0.6
+    /// Ширина легенды справа от колец, ниже которой легенда уходит под кольца, pt.
+    static let legendMinWidth: CGFloat = 130
 }

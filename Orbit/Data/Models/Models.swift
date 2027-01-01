@@ -143,6 +143,7 @@ final class TaskItem {
         self.init(title: g.title, categoryID: g.categoryID, date: g.day, start: g.start, end: g.end,
                   isAllDay: g.isAllDay, source: .template, templateID: g.templateID,
                   focusLinked: g.focusLinked, remindersOn: g.remindersOn)
+        if g.isCancelled { status = .cancelled }
     }
 
     var status: TaskStatus {
@@ -428,5 +429,10 @@ final class AppSettings {
     var gaugeStyle: GaugeStyleKind {
         get { GaugeStyleKind(rawValue: gaugeStyleRaw) ?? .halo }
         set { gaugeStyleRaw = newValue.rawValue }
+    }
+
+    var heatmapCellShape: HeatmapCellShape {
+        get { HeatmapCellShape(rawValue: heatmapCellShapeRaw) ?? .roundedSquare }
+        set { heatmapCellShapeRaw = newValue.rawValue }
     }
 }

@@ -250,6 +250,19 @@ enum GaugePreviewData {
     static var overview: GaugeState { GaugeState.make(tasks: tasks, now: at(22), calendar: calendar) }
     static var freeDay: GaugeState { GaugeState.make(tasks: [], now: at(10), calendar: calendar) }
 
+    /// Насыщенный день: 14 задач (больше 12 — «Сегменты» группируют), есть пропущенная и без категории.
+    static var busy: GaugeState {
+        let statuses: [TaskStatus] = [.done, .done, .missed, .done, .partial, .done, .missed,
+                                      .done, .pending, .pending, .pending, .pending, .pending, .pending]
+        let colors: [HexColor?] = ["#34C759", "#0A84FF", "#FF9F0A", nil, "#BF5AF2", "#FF375F", "#64D2FF"]
+        let tasks = statuses.enumerated().map { index, status in
+            GaugeTaskInput(title: "Задача \(index + 1)", categoryColor: colors[index % colors.count],
+                           start: at(7 + index), end: at(7 + index, 45), status: status,
+                           partialPercent: status == .partial ? 40 : nil)
+        }
+        return GaugeState.make(tasks: tasks, now: at(15, 50), calendar: calendar)
+    }
+
     /// Все задачи выполнены — 100 %.
     static var complete: GaugeState {
         GaugeState.make(tasks: tasks.map { var t = $0; t.status = .done; return t }, now: at(22), calendar: calendar)

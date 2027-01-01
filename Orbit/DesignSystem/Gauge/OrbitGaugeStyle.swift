@@ -68,15 +68,15 @@ struct AnyOrbitGaugeStyle {
 }
 
 extension GaugeStyleKind {
-    /// Реестр стилей. «Неон» и «Сегменты» — 2.5; до тех пор они показываются «Ореолом»
-    /// (заглушка в «Заглушках и долгах»).
+    /// Реестр стилей: все пять стилей §10.1.
     @MainActor
     var style: AnyOrbitGaugeStyle {
         switch self {
         case .halo: AnyOrbitGaugeStyle(HaloGaugeStyle())
         case .glass: AnyOrbitGaugeStyle(GlassGaugeStyle())
         case .ticks: AnyOrbitGaugeStyle(TicksGaugeStyle())
-        case .neon, .segments: AnyOrbitGaugeStyle(HaloGaugeStyle())
+        case .neon: AnyOrbitGaugeStyle(NeonGaugeStyle())
+        case .segments: AnyOrbitGaugeStyle(SegmentsGaugeStyle())
         }
     }
 

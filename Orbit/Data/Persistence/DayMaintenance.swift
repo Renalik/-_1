@@ -1,8 +1,8 @@
 import Foundation
 import SwiftData
 
-/// Обслуживание дней: пометка `missed` после полуночи и ленивая генерация задач
-/// из шаблона на 14 дней вперёд (§3). Логика — в чистых сервисах, здесь только чтение/запись.
+/// Обслуживание дней: пометка `missed` после полуночи, подсчёт стрика за прошедшие дни (§9)
+/// и ленивая генерация задач из шаблона на 14 дней вперёд (§3). Логика — в чистых сервисах, здесь только чтение/запись.
 @MainActor
 enum DayMaintenance {
 
@@ -10,6 +10,7 @@ enum DayMaintenance {
 
     static func run(in context: ModelContext, now: Date = .now, calendar: OrbitCalendar = .current) {
         markMissed(in: context, now: now, calendar: calendar)
+        evaluateStreak(in: context, now: now, calendar: calendar)
         generateTemplateInstances(in: context, from: now, days: lookaheadDays, calendar: calendar)
         try? context.save()
     }
@@ -24,6 +25,35 @@ enum DayMaintenance {
         for task in tasks where ids.contains(task.id) {
             task.status = .missed
         }
+    }
+
+    /// Засчитать стрику все прошедшие, ещё не обработанные дни (после полуночи и при запуске).
+    /// Сегодняшний день сюда не попадает: в шапке он показывается «заранее» через `StreakPreview`.
+    static func evaluateStreak(in context: ModelContext, now: Date, calendar: OrbitCalendar) {
+        let record = DataBootstrap.streak(in: context)
+        let settings = DataBootstrap.settings(in: context)
+        let engine = StreakEngine(rules: StreakRules(threshold: settings.streakThreshold), calendar: calendar)
+        var state = record.snapshot
+
+        var firstTaskDay: Date?
+        if state.lastCountedDate == nil {
+            var first = FetchDescriptor<TaskItem>(sortBy: [SortDescriptor(\.date)])
+            first.fetchLimit = 1
+            firstTaskDay = (try? context.fetch(first))?.first?.date
+        }
+        let days = engine.daysToEvaluate(lastCounted: state.lastCountedDate, firstTaskDay: firstTaskDay, now: now)
+
+        if let from = days.first, let last = days.last {
+            let to = calendar.addingDays(1, to: last)
+            let tasks = (try? context.fetch(FetchDescriptor<TaskItem>(
+                predicate: #Predicate { $0.date >= from && $0.date < to }))) ?? []
+            let byDay = Dictionary(grouping: tasks) { calendar.startOfDay($0.date) }
+            state = engine.evaluate(state, days: days.map { day in
+                (day: day, outcome: DayProgressCalculator.outcome(for: (byDay[day] ?? []).map(\.scoreInput)))
+            })
+        }
+        state = engine.refresh(state, now: now)
+        if state != record.snapshot { record.snapshot = state }
     }
 
     /// Создать недостающие экземпляры шаблонов для дней [from, from + days).
